@@ -584,6 +584,21 @@
                 });
             }
 
+            // Send Order Confirmation Email via EmailJS
+            if (window.CloudDB && typeof CloudDB.sendOrderConfirmationEmail === "function") {
+                let recipientEmail = orderPayload.customer?.email || "";
+                if (!recipientEmail && loggedInUser !== "Guest") {
+                    const cloudData = await CloudDB.syncAll();
+                    const matchedUser = (cloudData?.users || []).find(
+                        (u) => (u.username || "").toLowerCase() === loggedInUser.toLowerCase()
+                    );
+                    recipientEmail = matchedUser?.email || "";
+                }
+                if (recipientEmail) {
+                    await CloudDB.sendOrderConfirmationEmail(orderPayload, recipientEmail);
+                }
+            }
+
             // Clear local & cloud cart
             localStorage.removeItem("mujaddidi_cart");
             if (loggedInUser !== "Guest" && window.CloudDB) {
@@ -598,6 +613,7 @@
             btn.disabled = false;
             isPlacingWebsiteOrder = false;
         }
+
     });
 </script>
 

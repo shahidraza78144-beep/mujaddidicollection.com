@@ -1,5 +1,6 @@
 window.EMAILJS_SERVICE_ID = 'service_tju7vgl';
 window.EMAILJS_TEMPLATE_ID = 'template_sd8xdzm';
+window.EMAILJS_ORDER_TEMPLATE_ID = 'template_069yomu';
 window.EMAILJS_PUBLIC_KEY = 'oEsfnza8TzSc7dMTy';
 
 // cloud-db.js — Permanent Cloud Vault for GitHub Pages & Local file:/// (Immune to Browser History Clear)
@@ -306,6 +307,37 @@ window.CloudDB = {
         await fetch(`${window.FIREBASE_DB_URL}/storeData/otps/${key}.json`, { method: 'DELETE' });
         return true;
     },
+
+    async sendOrderConfirmationEmail(order, customerEmail) {
+        if (!customerEmail || !customerEmail.includes('@')) return false;
+
+        try {
+            const res = await fetch('https://emailjs.com', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    service_id: window.EMAILJS_SERVICE_ID,
+                    template_id: window.EMAILJS_ORDER_TEMPLATE_ID,
+                    user_id: window.EMAILJS_PUBLIC_KEY,
+                    template_params: {
+                        to_email: customerEmail.trim().toLowerCase(),
+                        to_name: order.customer?.name || order.customer?.accountUser || 'Customer',
+                        order_id: String(order.orderId),
+                        order_date: order.date || new Date().toLocaleDateString('en-IN'),
+                        payment_method: order.paymentMethod || 'Cash on Delivery',
+                        total_amount: Number(order.totalPaid || order.totalAmount || 0).toFixed(2),
+                        items_summary: order.itemsDescription || 'Mujaddidi Collection Items',
+                        shipping_address: order.shippingAddress || 'Address on file',
+                    },
+                }),
+            });
+            return res.ok;
+        } catch (e) {
+            console.log('Order email failed:', e);
+            return false;
+        }
+    },
+
 
 
 };

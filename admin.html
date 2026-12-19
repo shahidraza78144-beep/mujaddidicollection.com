@@ -332,6 +332,12 @@
                     <span id="sidebarReturnBadge"
                         style="background: #eba345; color: #051532; padding: 2px 7px; border-radius: 10px; font-size: 11px;">0</span>
                 </button>
+
+                <button type="button" id="navProductsBtn" onclick="switchAdminTab('products')"
+                    style="width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; border-radius: 8px; border: none; background: rgba(255,255,255,0.08); color: #ffffff; font-weight: bold; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                    <i class="fa fa-tags"></i> Products & Offers
+                </button>
+
             </aside>
 
             <!-- MAIN CONTENT AREA -->
@@ -427,6 +433,96 @@
                     </div>
                 </div>
 
+                <!-- VIEW 3: MANAGE PRODUCTS & SPECIAL OFFERS -->
+                <div id="adminProductsPanel" style="display: none;">
+                    <!-- Special Offer Banner Section -->
+                    <div class="dashboard-section" style="margin-bottom: 24px;">
+                        <div class="section-header">
+                            <i class="fa fa-bullhorn"></i> Live Offer Banner Control (Website & App)
+                        </div>
+                        <div
+                            style="padding: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #fdfaf4;">
+                            <input type="text" id="offerTitleInput" placeholder="Offer Title (e.g. Islamic Wall Clock)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="text" id="offerSubtitleInput"
+                                placeholder="Tagline (e.g. Gold Kalma Calligraphy Edition)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="text" id="offerPriceInput" placeholder="Offer Price (e.g. ₹799)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="text" id="offerBadgeInput" placeholder="Badge (e.g. LIMITED OFFER)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <button type="button" onclick="saveLiveOfferBanner()"
+                                style="background: #051532; color: #eba345; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                Publish Offer Banner
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Add / Edit Product Form -->
+                    <div class="dashboard-section" style="margin-bottom: 24px;">
+                        <div class="section-header"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            <span><i class="fa fa-plus-circle"></i> <span id="prodFormHeading">Add New Product
+                                    (Auto-Generates Details)</span></span>
+                            <button type="button" onclick="resetProductForm()"
+                                style="background: #eee; color: #051532; border: none; padding: 5px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer;">Clear
+                                / New</button>
+                        </div>
+                        <div
+                            style="padding: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <input type="hidden" id="editProductId">
+                            <input type="text" id="prodNameInput" placeholder="Product Name (e.g. Royal Oud Attar)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <select id="prodCategoryInput"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #fff;">
+                                <option value="Perfumes">Perfumes / Attar</option>
+                                <option value="Books">Islamic Books</option>
+                                <option value="Imamas">Imamas & Cloth</option>
+                                <option value="Caps">Caps / Topi</option>
+                                <option value="Janamaaz">Janamaaz</option>
+                                <option value="Essentials">Islamic Essentials</option>
+                            </select>
+                            <input type="number" id="prodPriceInput" placeholder="Sale Price in ₹ (e.g. 499)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="number" id="prodMrpInput" placeholder="Original MRP in ₹ (e.g. 799)"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="text" id="prodImageInput" placeholder="Image URL or auto-filled from file"
+                                style="padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
+                            <input type="file" id="prodImageFileInput" accept="image/*"
+                                onchange="handleAdminImageFile(this)"
+                                style="padding: 8px; border: 1.5px dashed #051532; border-radius: 6px; background: #fdfaf4; font-size: 12px;">
+
+
+                            <button type="button" onclick="saveAdminProduct()"
+                                style="background: #eba345; color: #051532; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                Save Product & Auto-Generate Details
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Products Inventory Table -->
+                    <div class="dashboard-section">
+                        <div class="section-header">
+                            <i class="fa fa-cubes"></i> Live Store Products Catalog
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Image</th>
+                                        <th>Product Name & Auto-Description</th>
+                                        <th>Category</th>
+                                        <th>Sale Price / MRP</th>
+                                        <th>Actions (Edit / Remove)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminProductsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
             </div>
         </div>
     </div>
@@ -437,7 +533,9 @@
     <script src="cloud-db.js"></script>
 
 
+
     <script>
+        var ADMIN_FIREBASE_URL = window.FIREBASE_DB_URL || 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
         window.switchAdminTab = function (tabName) {
             const overviewPanel = document.getElementById('adminOverviewPanel');
             const returnsPanel = document.getElementById('adminReturnsPanel');
@@ -511,16 +609,23 @@
                                     🔒 ${escapeHTML(cur)}
                                 </span>
                             ` : `
-                                <select onchange="updateReturnRequestStatus('${escapeHTML(req.refId)}', '${escapeHTML(String(req.orderId))}', this.value)"
+                                                                <select onchange="updateReturnRequestStatus('${escapeHTML(req.refId)}', '${escapeHTML(String(req.orderId))}', this.value)"
                                         style="padding:6px 8px; border-radius:6px; border:1.5px solid #051532; background:#fdfaf4; color:#051532; font-weight:bold; font-size:12px; cursor:pointer;">
-                                    <option value="Pending Review" ${cur === 'Pending Review' ? 'selected' : ''}>Pending Review</option>
-                                    <option value="Approved - Pickup Scheduled" ${cur === 'Approved - Pickup Scheduled' ? 'selected' : ''}>Approved - Pickup Scheduled</option>
-                                    <option value="Exchanging - Replacement Dispatched" ${cur === 'Exchanging - Replacement Dispatched' ? 'selected' : ''}>Exchanging - Replacement Dispatched</option>
-                                    <option value="Refunding - Refund Initiated" ${cur === 'Refunding - Refund Initiated' ? 'selected' : ''}>Refunding - Refund Initiated</option>
-                                    <option value="Exchange Completed" ${cur === 'Exchange Completed' ? 'selected' : ''}>Exchange Completed (Lock)</option>
-                                    <option value="Refund Completed" ${cur === 'Refund Completed' ? 'selected' : ''}>Refund Completed (Lock)</option>
-                                    <option value="Rejected" ${cur === 'Rejected' ? 'selected' : ''}>Rejected (Lock)</option>
+                                    ${isReturn ? `
+                                        <option value="Pending Review" ${cur === 'Pending Review' ? 'selected' : ''}>Pending Review</option>
+                                        <option value="Approved - Pickup Scheduled" ${cur === 'Approved - Pickup Scheduled' ? 'selected' : ''}>Approved - Pickup Scheduled</option>
+                                        <option value="Refunding - Refund Initiated" ${cur === 'Refunding - Refund Initiated' ? 'selected' : ''}>Refunding - Refund Initiated</option>
+                                        <option value="Refund Completed" ${cur === 'Refund Completed' ? 'selected' : ''}>Refund Completed (Lock)</option>
+                                        <option value="Rejected" ${cur === 'Rejected' ? 'selected' : ''}>Rejected (Lock)</option>
+                                    ` : `
+                                        <option value="Pending Review" ${cur === 'Pending Review' ? 'selected' : ''}>Pending Review</option>
+                                        <option value="Approved - Pickup Scheduled" ${cur === 'Approved - Pickup Scheduled' ? 'selected' : ''}>Approved - Pickup Scheduled</option>
+                                        <option value="Exchanging - Replacement Dispatched" ${cur === 'Exchanging - Replacement Dispatched' ? 'selected' : ''}>Exchanging - Replacement Dispatched</option>
+                                        <option value="Exchange Completed" ${cur === 'Exchange Completed' ? 'selected' : ''}>Exchange Completed (Lock)</option>
+                                        <option value="Rejected" ${cur === 'Rejected' ? 'selected' : ''}>Rejected (Lock)</option>
+                                    `}
                                 </select>
+
                             `}
                         </td>
                     </tr>
@@ -559,6 +664,191 @@
         document.addEventListener('DOMContentLoaded', () => {
             setTimeout(loadReturnExchangeRequests, 1200);
         });
+
+        // Update switchAdminTab to include 'products'
+        window.switchAdminTab = function (tabName) {
+            const overviewPanel = document.getElementById('adminOverviewPanel');
+            const returnsPanel = document.getElementById('adminReturnsPanel');
+            const productsPanel = document.getElementById('adminProductsPanel');
+
+            const btnOverview = document.getElementById('navOverviewBtn');
+            const btnReturns = document.getElementById('navReturnsBtn');
+            const btnProducts = document.getElementById('navProductsBtn');
+
+            [overviewPanel, returnsPanel, productsPanel].forEach(p => { if (p) p.style.display = 'none'; });
+            [btnOverview, btnReturns, btnProducts].forEach(b => {
+                if (b) { b.style.background = 'rgba(255,255,255,0.08)'; b.style.color = '#ffffff'; }
+            });
+
+            if (tabName === 'returns') {
+                returnsPanel.style.display = 'block';
+                btnReturns.style.background = '#eba345';
+                btnReturns.style.color = '#051532';
+                loadReturnExchangeRequests();
+            } else if (tabName === 'products') {
+                productsPanel.style.display = 'block';
+                btnProducts.style.background = '#eba345';
+                btnProducts.style.color = '#051532';
+                loadAdminProducts();
+            } else {
+                overviewPanel.style.display = 'block';
+                btnOverview.style.background = '#eba345';
+                btnOverview.style.color = '#051532';
+            }
+        };
+
+        // Smart Auto-Description Generator based on Product Name & Category
+        function autoGenerateProductDetails(name, category, price, mrp) {
+            const discountPct = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+            const offerLine = discountPct > 0 ? ` Enjoy an exclusive ${discountPct}% launch discount!` : '';
+
+            const templates = {
+                'Perfumes': `Experience the rich, long-lasting essence of ${name}. Crafted with 100% alcohol-free concentrated perfume oils by Mujaddidi Collection for daily wear, Jumu'ah, and special occasions.${offerLine}`,
+                'Books': `Authentic edition of "${name}" featuring clear, easy-to-read print and durable binding. Carefully curated by Mujaddidi Collection, Ludhiana for students, families, and seekers of Islamic knowledge.${offerLine}`,
+                'Imamas': `Premium quality ${name} woven from breathable, graceful fabric for comfortable wrapping and an elegant traditional drape. Hand-selected by Mujaddidi Collection.${offerLine}`,
+                'Caps': `Finely stitched ${name} designed for all-day comfort, breathability, and a neat traditional fit during Salah and daily wear.${offerLine}`,
+                'Janamaaz': `Soft, cushioned ${name} featuring intricate Islamic geometric motifs and durable borders for peaceful daily prayers at home or travel.${offerLine}`,
+                'Essentials': `Authentic ${name} from Mujaddidi Collection, Ludhiana—crafted with attention to traditional detail, durability, and everyday spiritual elegance.${offerLine}`
+            };
+            return templates[category] || templates['Essentials'];
+        }
+
+        window.handleAdminImageFile = function (input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 400;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                    else if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    document.getElementById('prodImageInput').value = canvas.toDataURL('image/jpeg', 0.82);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.saveAdminProduct = async function () {
+            const existingId = document.getElementById('editProductId').value;
+            const name = document.getElementById('prodNameInput').value.trim();
+            const category = document.getElementById('prodCategoryInput').value;
+            const price = parseFloat(document.getElementById('prodPriceInput').value);
+            const mrp = parseFloat(document.getElementById('prodMrpInput').value) || price;
+            const image = document.getElementById('prodImageInput').value.trim() || 'images/Logo resized.png';
+
+            if (!name || isNaN(price) || price <= 0) {
+                alert('Please enter a valid Product Name and Sale Price.');
+                return;
+            }
+
+            const productId = existingId || 'PROD-' + Date.now();
+            const autoDescription = autoGenerateProductDetails(name, category, price, mrp);
+
+            const productObj = {
+                id: productId,
+                name,
+                category,
+                price,
+                mrp,
+                image,
+                description: autoDescription,
+                updatedAt: new Date().toLocaleString('en-IN')
+            };
+
+            await fetch(`${ADMIN_FIREBASE_URL}/storeData/products/${productId}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(productObj)
+            });
+
+            alert(`✅ "${name}" saved with auto-generated details! Live on Website & Mobile App.`);
+            resetProductForm();
+            loadAdminProducts();
+        };
+
+        window.editAdminProduct = function (prod) {
+            document.getElementById('editProductId').value = prod.id;
+            document.getElementById('prodNameInput').value = prod.name;
+            document.getElementById('prodCategoryInput').value = prod.category || 'Essentials';
+            document.getElementById('prodPriceInput').value = prod.price;
+            document.getElementById('prodMrpInput').value = prod.mrp || prod.price;
+            document.getElementById('prodImageInput').value = prod.image || '';
+            document.getElementById('prodFormHeading').textContent = `Editing: ${prod.name}`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.deleteAdminProduct = async function (productId, productName) {
+            if (!confirm(`Remove "${productName}" from Website & Mobile App?`)) return;
+            await fetch(`${ADMIN_FIREBASE_URL}/storeData/products/${productId}.json`, { method: 'DELETE' });
+            loadAdminProducts();
+        };
+
+        window.resetProductForm = function () {
+            document.getElementById('editProductId').value = '';
+            document.getElementById('prodNameInput').value = '';
+            document.getElementById('prodPriceInput').value = '';
+            document.getElementById('prodMrpInput').value = '';
+            document.getElementById('prodImageInput').value = '';
+            document.getElementById('prodFormHeading').textContent = 'Add New Product (Auto-Generates Details)';
+        };
+
+        window.saveLiveOfferBanner = async function () {
+            const title = document.getElementById('offerTitleInput').value.trim();
+            const subtitle = document.getElementById('offerSubtitleInput').value.trim();
+            const price = document.getElementById('offerPriceInput').value.trim();
+            const badge = document.getElementById('offerBadgeInput').value.trim() || 'SPECIAL OFFER';
+
+            if (!title) {
+                alert('Please enter an Offer Title.');
+                return;
+            }
+
+            await fetch(`${ADMIN_FIREBASE_URL}/storeData/activeOffer.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, subtitle, price, badge, updatedAt: new Date().toLocaleString('en-IN') })
+            });
+
+            alert('🎉 Special Offer Banner published live to Website & Mobile App!');
+        };
+
+        window.loadAdminProducts = async function () {
+            const tbody = document.getElementById('adminProductsTableBody');
+            if (!tbody) return;
+
+            const res = await fetch(`${ADMIN_FIREBASE_URL}/storeData/products.json`);
+            const raw = await res.json();
+            const list = raw ? Object.values(raw) : [];
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty-message">No custom cloud products added yet. Use the form above to add products!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => `
+            <tr>
+                <td><img src="${escapeHTML(p.image || 'images/Logo resized.png')}" style="width:45px; height:45px; object-fit:cover; border-radius:6px; border:1px solid #eee;"></td>
+                <td style="max-width:300px;">
+                    <strong style="color:#051532;">${escapeHTML(p.name)}</strong><br>
+                    <span style="font-size:11.5px; color:#555;">${escapeHTML(p.description || '')}</span>
+                </td>
+                <td><span class="badge badge-order">${escapeHTML(p.category || 'General')}</span></td>
+                <td style="font-weight:bold; color:#051532;">₹${p.price} <del style="color:#999; font-size:11px;">₹${p.mrp || p.price}</del></td>
+                <td>
+                    <button type="button" onclick='editAdminProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})' style="background:#051532; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; margin-right:6px;">Edit</button>
+                    <button type="button" onclick="deleteAdminProduct('${escapeHTML(p.id)}', '${escapeHTML(p.name)}')" style="background:#c5221f; color:#fff; border:none; padding:6px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">Remove</button>
+                </td>
+            </tr>
+        `).join('');
+        };
+
     </script>
 
 
@@ -719,7 +1009,7 @@
                                     <span style="font-size:12px; color:#c5221f; font-weight:bold; text-transform:uppercase;">Cancelled by You</span>
                                 ` : order.status === 'Cancelled' ? `
                                     <span style="font-size:12px; color:#c5221f; font-weight:bold; text-transform:uppercase;">Cancelled by Customer</span>
-                                ` : (currentStatus === 'Placed' || currentStatus === 'Shipped' || currentStatus === 'Processing' || currentStatus === 'In Transit') ? `
+                                ` : (currentStatus === 'Placed' || currentStatus === 'Shipped' || currentStatus === 'Processing' || currentStatus === 'Out for Delivery') ? `
                                     <button type="button"
                                             onclick="cancelUserOrder('${escapeHTML(String(trackingOrderId))}')"
                                             style="background-color: #c5221f; color: #ffffff; border: none; padding: 6px 12px; font-size: 12px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: 0.2s;">
