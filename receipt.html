@@ -289,14 +289,19 @@
 
         function downloadA4PDF() {
             const element = document.getElementById('a4-invoice');
-            html2pdf().set({
-                margin: 0,
-                filename: `Receipt_MJD-${rawId}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2 },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            }).from(element).save();
+            if (typeof html2pdf !== 'undefined') {
+                html2pdf().set({
+                    margin: 0,
+                    filename: `Receipt_MJD-${rawId}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                }).from(element).save();
+            } else {
+                window.print();
+            }
         }
+
 
         loadInvoice();
     </script>
