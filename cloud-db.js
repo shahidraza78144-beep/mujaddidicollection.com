@@ -380,6 +380,97 @@ window.CloudDB = {
         }
     },
 
+    // ... end of your last CloudDB function ...
 };
+
+// Auto-Link Footer "Download Our App" (Play Store) Button Across All Pages
+document.addEventListener('DOMContentLoaded', () => {
+    const apkDownloadUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.0.0/Mujaddidi-Collection.apk';
+
+    document.querySelectorAll('.app-logo img').forEach((img) => {
+        const src = (img.getAttribute('src') || '').toLowerCase();
+        if (src.includes('play store')) {
+            img.style.cursor = 'pointer';
+            img.title = 'Download Mujaddidi Collection Android App (.APK)';
+            img.onclick = () => {
+                window.location.href = apkDownloadUrl;
+            };
+        }
+    });
+});
+
+// 2. Link "Privacy Policy" (and "Return Policy") in Useful Links to privacy.html
+document.querySelectorAll('.footer-col-3 li').forEach((li) => {
+    const text = li.innerText.trim().toLowerCase();
+    if (text === 'privacy policy' || text === 'return policy') {
+        li.style.cursor = 'pointer';
+        li.onclick = () => {
+            window.location.href = 'privacy.html';
+        };
+    }
+});
+
+
+// Smart Device-Aware App Download Popup (Mobile Button vs. Desktop/Laptop QR Code)
+document.addEventListener('DOMContentLoaded', () => {
+    // Skip popup on Admin Panel or if user already dismissed it in this session
+    if (window.location.pathname.toLowerCase().includes('admin.html')) return;
+    if (sessionStorage.getItem('mjd_app_popup_dismissed') === '1') return;
+
+    const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.0.0/Mujaddidi-Collection.apk';
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    const qrApiUrl = `https://qrserver.com{encodeURIComponent(apkUrl)}`;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mjdAppPromoModal';
+    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(5,21,50,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px; font-family:Arial,sans-serif;';
+
+    const desktopContent = `
+        <div style="background:#fdfaf4; border:1.5px solid #eba345; border-radius:10px; padding:14px; margin:14px auto; display:inline-block;">
+            <img src="${qrApiUrl}" alt="Scan QR to Download Mujaddidi Collection App" style="width:165px; height:165px; display:block; border-radius:6px;">
+        </div>
+        <p style="font-size:13px; color:#333; margin:0 0 14px 0; line-height:1.5;">
+            📱 <strong>Scan this QR code with your phone camera</strong> to download the official <strong>Mujaddidi Collection</strong> Android App for faster shopping &amp; live order alerts!
+        </p>
+        <a href="${apkUrl}" style="display:inline-block; background:#051532; color:#eba345; text-decoration:none; padding:10px 20px; border-radius:6px; font-weight:bold; font-size:13px; margin-bottom:8px;">
+            ⬇ Direct Download (.APK)
+        </a>
+    `;
+
+    const mobileContent = `
+        <p style="font-size:13.5px; color:#333; margin:10px 0 16px 0; line-height:1.5;">
+            Get <strong>faster performance</strong>, instant order tracking, and exclusive deals on the official <strong>Mujaddidi Collection</strong> Android App!
+        </p>
+        <a href="${apkUrl}" style="display:block; background:#051532; color:#eba345; text-decoration:none; padding:12px 20px; border-radius:8px; font-weight:bold; font-size:14px; border:1.5px solid #eba345; margin-bottom:10px;">
+            📲 Download Official App (.APK)
+        </a>
+    `;
+
+    overlay.innerHTML = `
+        <div style="background:#ffffff; width:100%; max-width:380px; border-radius:14px; padding:22px; text-align:center; box-shadow:0 12px 35px rgba(0,0,0,0.3); border-top:5px solid #eba345; position:relative;">
+            <button id="closeMjdAppPopup" aria-label="Close" style="position:absolute; top:10px; right:12px; background:none; border:none; font-size:22px; color:#666; cursor:pointer;">&times;</button>
+            <img src="images/Logo resized blue lg.png" alt="Mujaddidi Collection" style="width:62px; height:62px; border-radius:12px; object-fit:contain; margin-bottom:8px;">
+            <h3 style="margin:0; color:#051532; font-size:19px;">Mujaddidi Collection App</h3>
+            <span style="display:inline-block; background:#e6f4ea; color:#137333; font-size:11px; font-weight:bold; padding:2px 10px; border-radius:12px; margin-top:4px;">⚡ Faster &amp; Smoother Experience</span>
+            ${isMobile ? mobileContent : desktopContent}
+            <div>
+                <button id="dismissMjdAppPopup" style="background:none; border:none; color:#64748b; font-size:12.5px; text-decoration:underline; cursor:pointer; margin-top:4px;">
+                    Continue on Website
+                </button>
+            </div>
+        </div>
+    `;
+
+    setTimeout(() => {
+        document.body.appendChild(overlay);
+        const closeFn = () => {
+            sessionStorage.setItem('mjd_app_popup_dismissed', '1');
+            overlay.remove();
+        };
+        document.getElementById('closeMjdAppPopup').onclick = closeFn;
+        document.getElementById('dismissMjdAppPopup').onclick = closeFn;
+    }, 1500);
+});
+
 
 
