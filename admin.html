@@ -562,20 +562,10 @@
             if (!tbody) return;
 
             try {
-                const res = await fetch(`${window.FIREBASE_DB_URL}/storeData/returnRequests.json`);
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app';
+                const res = await fetch(`${dbBaseUrl}/storeData/returnRequests.json`);
                 const raw = await res.json();
                 const list = raw ? Object.values(raw).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
-                function getOrderTime(o) {
-                    if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
-                    if (o.date) {
-                        const parsed = Date.parse(o.date);
-                        if (!isNaN(parsed)) return parsed;
-                    }
-                    return 0;
-                }
-                // Sort newest first:
-                ordersList.sort((a, b) => getOrderTime(b) - getOrderTime(a));
-
 
                 if (badge) badge.textContent = list.length;
 
@@ -616,7 +606,7 @@
                                     🔒 ${escapeHTML(cur)}
                                 </span>
                             ` : `
-                                                                <select onchange="updateReturnRequestStatus('${escapeHTML(req.refId)}', '${escapeHTML(String(req.orderId))}', this.value)"
+                                <select onchange="updateReturnRequestStatus('${escapeHTML(req.refId)}', '${escapeHTML(String(req.orderId))}', this.value)"
                                         style="padding:6px 8px; border-radius:6px; border:1.5px solid #051532; background:#fdfaf4; color:#051532; font-weight:bold; font-size:12px; cursor:pointer;">
                                     ${isReturn ? `
                                         <option value="Pending Review" ${cur === 'Pending Review' ? 'selected' : ''}>Pending Review</option>
@@ -632,7 +622,6 @@
                                         <option value="Rejected" ${cur === 'Rejected' ? 'selected' : ''}>Rejected (Lock)</option>
                                     `}
                                 </select>
-
                             `}
                         </td>
                     </tr>
@@ -645,13 +634,29 @@
 
         window.updateReturnRequestStatus = async function (refId, orderId, newStatus) {
             try {
-                await fetch(`${window.FIREBASE_DB_URL}/storeData/returnRequests/${refId}.json`, {
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app';
+                const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+                // 1. Update status in returnRequests
+                await fetch(`${dbBaseUrl}/storeData/returnRequests/${refId}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ status: newStatus, updatedAt: new Date().toLocaleString('en-IN') })
                 });
 
-                await fetch(`${window.FIREBASE_DB_URL}/storeData/orders/${orderId}.json`, {
+                // 2. Find exact order key in Firebase and update returnStatus so Website & App show it live
+                const ordersRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
+                const allOrders = await ordersRes.json();
+                let targetOrderKey = cleanOrderId;
+                if (allOrders) {
+                    const found = Object.entries(allOrders).find(
+                        ([k, v]) => String(k).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(v?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (found) targetOrderKey = found[0];
+                }
+
+                await fetch(`${dbBaseUrl}/storeData/orders/${targetOrderKey}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ returnStatus: newStatus })
@@ -661,7 +666,7 @@
                     await CloudDB.logActivity('Admin', 'Updated Return/Exchange Status', `Ref #${refId} -> ${newStatus}`);
                 }
 
-                alert(`Request #${refId} updated to "${newStatus}"!`);
+                alert(`✅ Request #${refId} updated to "${newStatus}"!`);
                 loadReturnExchangeRequests();
             } catch (err) {
                 alert('Error updating request: ' + err.message);
@@ -912,9 +917,60 @@
 
 
         // Engine tracking parsing routines targeting client localStorage metrics
-        function loadDashboardData() {
-            const registeredUsersList = JSON.parse(localStorage.getItem('mujaddidiUsers')) || [];
-            const centralOrdersQueueList = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+        async function loadDashboardData() {
+            const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+            let registeredUsersList = JSON.parse(localStorage.getItem('mujaddidiUsers')) || [];
+            let centralOrdersQueueList = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+
+            try {
+                const [usersRes, ordersRes] = await Promise.all([
+                    fetch(`${dbBaseUrl}/storeData/users.json`),
+                    fetch(`${dbBaseUrl}/storeData/orders.json`)
+                ]);
+                const rawUsers = await usersRes.json();
+                const rawOrders = await ordersRes.json();
+
+                if (rawUsers) {
+                    registeredUsersList = Object.values(rawUsers);
+                    localStorage.setItem('mujaddidiUsers', JSON.stringify(registeredUsersList));
+                }
+                if (rawOrders) {
+                    centralOrdersQueueList = Object.values(rawOrders);
+                    localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrdersQueueList));
+                }
+            } catch (e) {
+                console.log('Firebase sync fallback to localStorage:', e);
+            }
+
+
+            // Smart Date + Timestamp Parser (Handles numeric timestamps, DD/MM/YYYY, and standard dates)
+            function parseOrderTime(o) {
+                if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
+                if (o.date) {
+                    const str = String(o.date).trim();
+                    // Match Indian DD/MM/YYYY format (e.g., "20/12/2026, 1:15:00 pm")
+                    const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:,?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+                    if (dmy) {
+                        const day = parseInt(dmy[1], 10);
+                        const month = parseInt(dmy[2], 10) - 1;
+                        const year = parseInt(dmy[3], 10);
+                        let hour = dmy[4] ? parseInt(dmy[4], 10) : 0;
+                        const min = dmy[5] ? parseInt(dmy[5], 10) : 0;
+                        const sec = dmy[6] ? parseInt(dmy[6], 10) : 0;
+                        const ampm = (dmy[7] || '').toLowerCase();
+                        if (ampm === 'pm' && hour < 12) hour += 12;
+                        if (ampm === 'am' && hour === 12) hour = 0;
+                        return new Date(year, month, day, hour, min, sec).getTime();
+                    }
+                    const parsed = Date.parse(str);
+                    if (!isNaN(parsed)) return parsed;
+                }
+                return 0;
+            }
+
+            // Sort newest orders strictly at the top
+            centralOrdersQueueList.sort((a, b) => parseOrderTime(b) - parseOrderTime(a));
+
 
             document.getElementById('totalUsersCount').textContent = registeredUsersList.length;
             document.getElementById('totalOrdersCount').textContent = centralOrdersQueueList.length;
@@ -1059,12 +1115,13 @@
                 }).join('');
             }
         }
+        // Manual Status Updater (Syncs instantly to Firebase -> Website + Mobile App)
         window.updateManualOrderStatus = async function (orderId, newStatus) {
             try {
                 const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
                 const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
 
-                // Fetch all orders to find the exact Firebase key (handles both numeric IDs and push keys)
+                // 1. Find the exact Firebase key for this order
                 const allRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
                 const allOrders = await allRes.json();
                 let targetKey = cleanOrderId;
@@ -1077,6 +1134,7 @@
                     if (foundEntry) targetKey = foundEntry[0];
                 }
 
+                // 2. Update status in Firebase
                 const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
@@ -1087,6 +1145,11 @@
                 });
 
                 if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+
+                // 3. Automatically email the Official Invoice Receipt when marked Delivered
+                if (newStatus === 'Delivered' && typeof window.sendemailReceipt === 'function') {
+                    await window.sendemailReceipt(cleanOrderId);
+                }
 
                 if (window.CloudDB) {
                     await CloudDB.logActivity('Admin', 'Updated Order Status', `Order #${cleanOrderId} -> ${newStatus}`);
@@ -1099,7 +1162,6 @@
                 alert('Error updating status: ' + err.message);
             }
         };
-
 
     </script>
 
@@ -1458,8 +1520,10 @@
                 }
                 if (!recipientEmail || !recipientEmail.includes('@')) return;
 
-                const baseSiteUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+                // Example: 'https://github.io'
+                const baseSiteUrl = 'https://shahidraza78144-beep.github.io/mujaddidicollection.com/';
                 const pdfDownloadUrl = `${baseSiteUrl}/receipt.html?id=${cleanOrderId}&download=1`;
+
 
                 const totalAmt = Number(targetOrder.totalPaid || targetOrder.totalAmount || 0).toFixed(2);
                 const formattedAddr = (targetOrder.shippingAddress || 'Address on file')

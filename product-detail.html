@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="pageTitle">Product Detail | Mujaddidi Collection</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://bootstrapcdn.com">
+    <link rel="icon" type="image/png" href="images/Logo resized blue lg.png">
+    <script src="cloud-db.js"></script>
+    <style>
+        .reviews-section {
+            margin: 35px auto;
+            padding: 24px;
+            background: #fdfaf4;
+            border: 1.5px solid #eba345;
+            border-radius: 10px;
+        }
+
+        .reviews-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #051532;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .rating-badge {
+            background: #137333;
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .review-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+
+        .review-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .review-user {
+            font-weight: bold;
+            color: #051532;
+            text-transform: capitalize;
+            font-size: 14px;
+        }
+
+        .verified-tag {
+            background: #e6f4ea;
+            color: #137333;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        .review-stars {
+            color: #eba345;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        .review-comment {
+            color: #333;
+            font-size: 13.5px;
+            line-height: 1.5;
+            margin: 6px 0;
+        }
+
+        .review-photo {
+            width: 90px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="preloader-container">
+        <div class="preloader-wrapper">
+            <div class="preloader">
+                <img src="images/Logo resized blue lg.png" alt="Logo">
+            </div>
+            <p>Loading Our Awesome Website......</p>
+        </div>
+    </div>
+
+    <div class="sub-header">
+        <nav>
+            <a href="index.html"><img src="images/Logo.png" alt="Mujaddidi Collection"></a>
+            <div class="nav-links" id="navLinks">
+                <i class="fa fa-times" onclick="hideMenu()"></i>
+                <ul>
+                    <li><a href="index.html">HOME</a></li>
+                    <li><a href="PRODUCTS.html">PRODUCTS</a></li>
+                    <li><a href="About.html">ABOUT</a></li>
+                    <li><a href="contact.html">CONTACT</a></li>
+                    <li><a href="ACCOUNT.html">ACCOUNT</a></li>
+                    <li><a href="CART.html">CART</a></li>
+                </ul>
+            </div>
+            <i class="fa fa-bars" onclick="showMenu()"></i>
+        </nav>
+        <h1 id="bannerHeading">Product Detail</h1>
+    </div>
+
+    <!-- Single Dynamic Product Details -->
+    <div class="small-container single-product">
+        <div class="row">
+            <div class="col-2">
+                <img src="images/Logo.png" width="100%" id="ProductImg" alt="Product Image">
+                <div class="small-img-row" id="thumbnailRow"></div>
+            </div>
+            <div class="col-2">
+                <p id="prodBreadcrumb">Products / Collection</p>
+                <h1 id="prodTitle">Loading Product...</h1>
+                <div id="topRatingSummary" style="margin: 8px 0; font-size: 14px; font-weight: bold; color: #051532;">
+                </div>
+                <h4 id="prodPrice">₹0.00</h4>
+                <input type="number" id="prodQty" value="1" min="1">
+                <a href="CART.html" id="addToCartBtn" class="btn">Add to Cart</a>
+
+                <h3>Product Details <i class="fa fa-indent"></i></h3>
+                <br>
+                <p id="prodDesc">Loading product description...</p>
+            </div>
+        </div>
+
+        <!-- Verified Buyer Ratings & Reviews Section -->
+        <div class="reviews-section">
+            <div class="reviews-header">
+                <div>
+                    <h2 style="margin:0; color:#051532; font-size:20px;">⭐ Verified Buyer Ratings &amp; Reviews</h2>
+                    <p style="margin:4px 0 0 0; font-size:12.5px; color:#555;">Synced live across Website &amp; Mobile
+                        App • Verified buyers can review from Account after delivery</p>
+                </div>
+                <span class="rating-badge" id="avgRatingBadge">4.8 ★ (0 Reviews)</span>
+            </div>
+            <div id="reviewsListContainer">
+                <p style="color:#666; font-size:13px;">Loading customer reviews...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    <div class="small-container">
+        <div class="row row-2">
+            <h2>Related Products</h2>
+            <a href="PRODUCTS.html" style="color: black; text-decoration: none; font-weight: bold;">View More</a>
+        </div>
+        <div class="row" id="relatedProductsRow"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="footer-col-1">
+                    <h3>Download Our App</h3>
+                    <p>Download App for Android and ios mobile phone.</p>
+                    <div class="app-logo">
+                        <img src="images/play store.png" alt="Play Store">
+                        <img src="images/App Store (1).png" alt="App Store">
+                    </div>
+                </div>
+                <div class="footer-col-2">
+                    <img src="images/Logo.png" alt="Logo">
+                    <p>Our Purpose Is To Sustainably Make The Pleasure And<br>Benefits Of Islamic Items To The Many.</p>
+                </div>
+                <div class="footer-col-3">
+                    <h3>Useful Links</h3>
+                    <ul>
+                        <li>Coupons</li>
+                        <li>Blog Post</li>
+                        <li>Return Policy</li>
+                        <li>Join Affiliate</li>
+                    </ul>
+                </div>
+                <div class="footer-col-4">
+                    <h3>Follow Us</h3>
+                    <ul>
+                        <a href="">
+                            <li>Facebook</li>
+                        </a>
+                        <a href="">
+                            <li>Twitter</li>
+                        </a>
+                        <a href="https://instagram.com">
+                            <li>Instagram</li>
+                        </a>
+                        <a href="">
+                            <li>Youtube</li>
+                        </a>
+                    </ul>
+                </div>
+            </div>
+            <hr>
+            <p class="copyright">Copyright 2020 - Mujaddidi Collection</p>
+        </div>
+    </div>
+    <script>
+        var navLinks = document.getElementById("navLinks");
+        function showMenu() { navLinks.style.right = "0"; }
+        function hideMenu() { navLinks.style.right = "-200px"; }
+
+        window.addEventListener('load', function () {
+            const loader = document.querySelector('.preloader-container');
+            if (loader) loader.classList.add('preloader-hidden');
+        });
+
+        const DB_ROOT = 'https://firebasedatabase.app';
+
+        // Master Catalog (100% Synced with Mobile App STORE_PRODUCTS)
+        const CATALOG_PRODUCTS = [
+            { id: '1', name: 'Madani Qaidah (Hindi)', category: 'Books', mrp: 145.0, price: 70.0, rating: 4.0, image: 'images/MQ Hindi.jpg', thumbs: ['images/MQ Hindi.jpg', 'images/MQ urdu.jpg'], description: 'Authentic Madani Qaidah in Hindi script for foundational Quranic Tajweed learning.' },
+            { id: '2', name: 'Madani Qaidah (Urdu)', category: 'Books', mrp: 140.0, price: 60.0, rating: 3.5, image: 'images/MQ urdu.jpg', thumbs: ['images/MQ urdu.jpg', 'images/MQ Hindi.jpg'], description: 'Authentic Madani Qaidah in Urdu script with clear Tajweed rules and exercises.' },
+            { id: '3', name: "Ta'ameere Adab Part-1", category: 'Books', mrp: 100.0, price: 50.0, rating: 4.0, image: 'images/Tameere Adab 1.jpg', thumbs: ['images/Tameere Adab 1.jpg'], description: 'Classic Islamic literature and moral lessons for beginners and students.' },
+            { id: '4', name: 'Islam ki Bunyadi Batein Part-1 (Urdu)', category: 'Books', mrp: 199.0, price: 145.0, rating: 3.5, image: 'images/IKBB 1 urdu.jpg', thumbs: ['images/IKBB 1 urdu.jpg', 'images/IKBB 2 Urdu.jpg'], description: 'Foundational Islamic teachings and essential beliefs in Urdu (Part 1).' },
+            { id: '5', name: 'Islam Ki Bunyadi Batein Part-2 (Urdu)', category: 'Books', mrp: 185.0, price: 150.0, rating: 4.5, image: 'images/IKBB 2 Urdu.jpg', thumbs: ['images/IKBB 2 Urdu.jpg', 'images/IKBB 1 urdu.jpg'], description: 'Essential Islamic teachings and daily guidance in Urdu (Part 2).' },
+            { id: '6', name: "Qur'aan Paak", category: 'Books', mrp: 600.0, price: 476.0, rating: 5.0, image: "images/Qur'an Paak.png", thumbs: ["images/Qur'an Paak.png"], description: 'High-clarity printed Holy Quran with durable binding and clear script.' },
+            { id: '7', name: 'AQ Perfume combo of 5 unit', category: 'Perfumes', mrp: 2667.0, price: 2476.0, rating: 4.5, image: 'images/perfume1.png', thumbs: ['images/perfume1.png', 'images/perfume.png', 'images/perfume2.png', 'images/Shanaya.png'], description: 'Premium long-lasting alcohol-free attar & perfume combo pack of 5 signature fragrances.' },
+            { id: '8', name: 'AQ Perfume combo of 6 unit', category: 'Perfumes', mrp: 2999.0, price: 2769.0, rating: 5.0, image: 'images/perfume2.png', thumbs: ['images/perfume2.png', 'images/perfume1.png', 'images/Shanaya.png'], description: 'Deluxe gift & personal collection combo of 6 luxury long-lasting perfumes.' },
+            { id: '9', name: 'Aadil Qadri Shanaya Attar Perfume', category: 'Perfumes', mrp: 1599.0, price: 999.0, rating: 4.0, image: 'images/Shanaya.png', thumbs: ['images/Shanaya.png', 'images/perfume1.png'], description: 'Signature Shanaya luxury roll-on attar perfume with rich, long-lasting notes.' },
+            { id: '10', name: 'Janamaaz With Design Pattern', category: 'Essentials', mrp: 799.0, price: 669.0, rating: 5.0, image: 'images/Islamic essential.png', thumbs: ['images/Islamic essential.png'], description: 'Soft woven prayer mat (Janamaaz) featuring traditional architectural design patterns.' },
+            { id: '11', name: 'Madani Chadar with Black Design', category: 'Essentials', mrp: 478.0, price: 279.0, rating: 4.5, image: 'images/Black Chadar M.jpg', thumbs: ['images/Black Chadar M.jpg'], description: 'Comfortable traditional Madani Chadar finished with elegant black border detailing.' }
+        ];
+
+        function escapeSafe(str) {
+            return String(str || '').replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t));
+        }
+        document.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const paramId = (params.get('id') || '').trim();
+            const paramName = (params.get('name') || '').trim().toLowerCase();
+
+            // Merge any custom products added via Admin Panel
+            let allProducts = [...CATALOG_PRODUCTS];
+            try {
+                const cloudProdRes = await fetch(`${DB_ROOT}/storeData/products.json`);
+                const cloudProds = await cloudProdRes.json();
+                if (cloudProds) {
+                    Object.values(cloudProds).forEach(cp => {
+                        if (cp && !allProducts.some(p => String(p.id) === String(cp.id) || p.name.toLowerCase() === String(cp.name || '').toLowerCase())) {
+                            allProducts.push({
+                                id: String(cp.id || Date.now()),
+                                name: cp.name,
+                                category: cp.category || 'Collection',
+                                mrp: Number(cp.mrp || cp.price || 0),
+                                price: Number(cp.price || 0),
+                                rating: Number(cp.rating || 4.8),
+                                image: cp.image || 'images/Logo.png',
+                                thumbs: [cp.image || 'images/Logo.png'],
+                                description: cp.description || 'Authentic product from Mujaddidi Collection.'
+                            });
+                        }
+                    });
+                }
+            } catch { }
+
+            const activeProduct = allProducts.find(p =>
+                (paramId && String(p.id) === paramId) ||
+                (paramName && p.name.toLowerCase().includes(paramName))
+            ) || allProducts[0];
+
+            // Populate Product UI
+            document.getElementById('pageTitle').textContent = `${activeProduct.name} | Mujaddidi Collection`;
+            document.getElementById('prodBreadcrumb').textContent = `Products / ${activeProduct.category}`;
+            document.getElementById('prodTitle').textContent = activeProduct.name;
+            document.getElementById('prodDesc').textContent = activeProduct.description;
+
+            const mrpHtml = activeProduct.mrp > activeProduct.price ? `<s>₹${Number(activeProduct.mrp).toFixed(2)}</s> ` : '';
+            document.getElementById('prodPrice').innerHTML = `${mrpHtml}₹${Number(activeProduct.price).toFixed(2)}`;
+
+            const mainImg = document.getElementById('ProductImg');
+            mainImg.src = activeProduct.image;
+
+            const thumbRow = document.getElementById('thumbnailRow');
+            const thumbs = activeProduct.thumbs && activeProduct.thumbs.length > 0 ? activeProduct.thumbs : [activeProduct.image];
+            thumbRow.innerHTML = thumbs.map(src => `
+                <div class="small-img-col">
+                    <img src="${src}" width="100%" class="small-img" onclick="document.getElementById('ProductImg').src=this.src" style="cursor:pointer;">
+                </div>
+            `).join('');
+
+            // Add to Cart Handler
+            document.getElementById('addToCartBtn').addEventListener('click', (e) => {
+                e.preventDefault();
+                let qty = parseInt(document.getElementById('prodQty').value, 10);
+                if (isNaN(qty) || qty < 1) qty = 1;
+
+                let cart = JSON.parse(localStorage.getItem('mujaddidi_cart')) || [];
+                const existing = cart.find(item => String(item.id) === String(activeProduct.id));
+                if (existing) {
+                    existing.quantity += qty;
+                } else {
+                    cart.push({
+                        id: activeProduct.id,
+                        name: activeProduct.name,
+                        category: activeProduct.category,
+                        price: Number(activeProduct.price),
+                        image: mainImg.getAttribute('src'),
+                        quantity: qty
+                    });
+                }
+                localStorage.setItem('mujaddidi_cart', JSON.stringify(cart));
+                alert(`${activeProduct.name} (${qty} units) added to your cart!`);
+                window.location.href = 'CART.html';
+            });
+
+            // Load Verified Buyer Reviews & Photos
+            loadProductReviews(activeProduct);
+
+            // Render 4 Related Products
+            const related = allProducts.filter(p => String(p.id) !== String(activeProduct.id)).slice(0, 4);
+            document.getElementById('relatedProductsRow').innerHTML = related.map(rel => `
+                <div class="col-4" onclick="window.location.href='PRODUCT-DETAIL.html?id=${rel.id}'" style="cursor:pointer;">
+                    <img src="${rel.image}" alt="${escapeSafe(rel.name)}">
+                    <h4>${escapeSafe(rel.name)}</h4>
+                    <div class="rating">
+                        <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
+                    </div>
+                    <p><s>₹${Number(rel.mrp).toFixed(2)}</s> ₹${Number(rel.price).toFixed(2)}</p>
+                </div>
+            `).join('');
+        });
+
+        async function loadProductReviews(product) {
+            const container = document.getElementById('reviewsListContainer');
+            const badge = document.getElementById('avgRatingBadge');
+            const topSummary = document.getElementById('topRatingSummary');
+
+            try {
+                const nameKey = product.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                const urls = [`${DB_ROOT}/storeData/reviews/${product.id}.json`];
+                if (nameKey !== String(product.id)) {
+                    urls.push(`${DB_ROOT}/storeData/reviews/${nameKey}.json`);
+                }
+
+                const responses = await Promise.all(urls.map(u => fetch(u).then(r => r.json()).catch(() => null)));
+                const merged = {};
+                responses.forEach(data => {
+                    if (data && typeof data === 'object') {
+                        Object.values(data).forEach(rev => {
+                            if (rev && rev.id) merged[rev.id] = rev;
+                        });
+                    }
+                });
+
+                const reviews = Object.values(merged).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                const avg = reviews.length > 0
+                    ? (reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / reviews.length).toFixed(1)
+                    : Number(product.rating || 4.8).toFixed(1);
+
+                badge.textContent = `${avg} ★ (${reviews.length} Verified ${reviews.length === 1 ? 'Review' : 'Reviews'})`;
+                topSummary.innerHTML = `<span style="background:#137333; color:#fff; padding:2px 8px; border-radius:4px; font-size:12px;">${avg} ★</span> &nbsp;(${reviews.length} Verified Customer Reviews)`;
+
+                if (reviews.length === 0) {
+                    container.innerHTML = `<p style="color:#666; font-size:13.5px; margin:0;">No customer reviews yet. Verified buyers can submit a rating, review, and photo from their Account page after delivery!</p>`;
+                    return;
+                }
+
+                container.innerHTML = reviews.map(r => {
+                    const starsCount = Math.min(5, Math.max(1, Number(r.rating || 5)));
+                    const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+                    const reviewer = escapeSafe(r.username || r.user || 'Verified Buyer');
+                    const srcLabel = (r.source || '').toLowerCase().includes('app') ? '📱 App' : '🌐 Web';
+                    const photoHtml = r.photo
+                        ? `<div><img src="${r.photo}" class="review-photo" onclick="window.open(this.src, '_blank')" alt="Customer Product Photo"></div>`
+                        : '';
+
+                    return `
+                        <div class="review-card">
+                            <div class="review-top">
+                                <div>
+                                    <span class="review-user">${reviewer}</span>
+                                    <span class="verified-tag">✓ Verified Purchase (${srcLabel})</span>
+                                </div>
+                                <span style="font-size:11.5px; color:#777;">${escapeSafe(r.date || '')}</span>
+                            </div>
+                            <div class="review-stars">${starsStr}</div>
+                            <p class="review-comment">${escapeSafe(r.comment)}</p>
+                            ${photoHtml}
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:#c5221f; font-size:13px;">Unable to load reviews right now.</p>`;
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -356,6 +356,51 @@
 </section>
 
 
+<script>
+    // Auto-Link Every Product Card to Single Dynamic PRODUCT-DETAIL.html
+    document.addEventListener('DOMContentLoaded', () => {
+        const PRODUCT_ID_MAP = {
+            'madani qaidah (hindi)': '1',
+            'madani qaidah (urdu)': '2',
+            "ta'ameere adab part-1": '3',
+            'islam ki bunyadi batein part-1 (urdu)': '4',
+            'islam ki bunyadi batein part-2 (urdu)': '5',
+            "qur'aan paak": '6',
+            'aq perfume combo of 5 unit': '7',
+            'aq perfume combo of 6 unit': '8',
+            'aadil qadri shanaya attar perfume': '9',
+            'janamaaz with design pattern': '10',
+            'madani chadar with black design': '11'
+        };
+
+        document.querySelectorAll('.col-4').forEach((card) => {
+            const titleEl = card.querySelector('h4');
+            if (!titleEl) return;
+            const rawTitle = titleEl.innerText.trim();
+            const matchedId = PRODUCT_ID_MAP[rawTitle.toLowerCase()];
+
+            const targetUrl = matchedId
+                ? `PRODUCT-DETAIL.html?id=${matchedId}`
+                : `PRODUCT-DETAIL.html?name=${encodeURIComponent(rawTitle)}`;
+
+            card.querySelectorAll('a').forEach((a) => {
+                if (!a.classList.contains('btn') && !a.href.toLowerCase().includes('cart')) {
+                    a.setAttribute('href', targetUrl);
+                }
+            });
+
+            const imgEl = card.querySelector('img');
+            if (imgEl) {
+                imgEl.style.cursor = 'pointer';
+                imgEl.onclick = () => { window.location.href = targetUrl; };
+            }
+            titleEl.style.cursor = 'pointer';
+            titleEl.onclick = () => { window.location.href = targetUrl; };
+        });
+    });
+</script>
+
+
 
 
 <!---------JavaScript for Toggle Menu------->
