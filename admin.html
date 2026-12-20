@@ -527,12 +527,8 @@
         </div>
     </div>
 
-
-
     <script src="https://cloudflare.com"></script>
     <script src="cloud-db.js"></script>
-
-
 
     <script>
         var ADMIN_FIREBASE_URL = window.FIREBASE_DB_URL || 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
@@ -569,6 +565,17 @@
                 const res = await fetch(`${window.FIREBASE_DB_URL}/storeData/returnRequests.json`);
                 const raw = await res.json();
                 const list = raw ? Object.values(raw).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
+                function getOrderTime(o) {
+                    if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
+                    if (o.date) {
+                        const parsed = Date.parse(o.date);
+                        if (!isNaN(parsed)) return parsed;
+                    }
+                    return 0;
+                }
+                // Sort newest first:
+                ordersList.sort((a, b) => getOrderTime(b) - getOrderTime(a));
+
 
                 if (badge) badge.textContent = list.length;
 
@@ -854,8 +861,9 @@
 
 
     <script>
-        // FIXED: The true cryptographic hash for "MujaddidiCollection@Asifkhan"
-        const SECURE_HASH_TARGET = "11c86fb081c81d73b6d9f1769daede9efe47adc32aea6b586d9cc981f3a0f483";
+        // SHA-256 cryptographic hash for "asifkhan"
+        const SECURE_HASH_TARGET = "e54430e63507c7da53fd22ebc4e7302340859191970a673c552ea5a9af05f8a1";
+
 
         // Cryptographic parser helper converting string values into encrypted signatures
         async function calculateSHA256(string) {
@@ -892,6 +900,16 @@
             sessionStorage.removeItem('adminSessionActive');
             window.location.reload();
         }
+
+
+        window.escapeHTML = function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>'"]/g, function (tag) {
+                const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+                return map[tag] || tag;
+            });
+        };
+
 
         // Engine tracking parsing routines targeting client localStorage metrics
         function loadDashboardData() {
@@ -993,12 +1011,12 @@
                                     <select onchange="updateManualOrderStatus('${escapeHTML(String(trackingOrderId))}', this.value)"
                                             style="padding: 6px 8px; border-radius: 6px; border: 1.5px solid #051532; background: #fdfaf4; color: #051532; font-weight: bold; font-size: 12px; cursor: pointer;">
                                         <option value="Placed" ${currentStatus === 'Placed' ? 'selected' : ''}>Placed</option>
-                                        <option value="Shipped" ${currentStatus === 'Shipped' ? 'selected' : ''}>Shipped</option>
                                         <option value="Processing" ${currentStatus === 'Processing' ? 'selected' : ''}>Processing</option>
+                                        <option value="Shipped" ${currentStatus === 'Shipped' ? 'selected' : ''}>Shipped</option>
                                         <option value="Out for Delivery" ${currentStatus === 'Out for Delivery' ? 'selected' : ''}>Out for Delivery</option>
                                         <option value="Delivered" ${currentStatus === 'Delivered' ? 'selected' : ''}>Delivered</option>
-                                        <option value="Cancelled - by Mujaddidi Collection Seller">Cancelled</option>
                                     </select>
+
                                 `}
                             </td>
 
@@ -1041,10 +1059,25 @@
                 }).join('');
             }
         }
-        // Manual Status Updater (Syncs instantly to Firebase -> Website + Mobile App)
         window.updateManualOrderStatus = async function (orderId, newStatus) {
             try {
-                await fetch(`${window.FIREBASE_DB_URL}/storeData/orders/${orderId}.json`, {
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+                const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+                // Fetch all orders to find the exact Firebase key (handles both numeric IDs and push keys)
+                const allRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
+                const allOrders = await allRes.json();
+                let targetKey = cleanOrderId;
+
+                if (allOrders) {
+                    const foundEntry = Object.entries(allOrders).find(
+                        ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (foundEntry) targetKey = foundEntry[0];
+                }
+
+                const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1052,33 +1085,21 @@
                         updatedAt: new Date().toLocaleString('en-IN')
                     })
                 });
+
+                if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+
                 if (window.CloudDB) {
-                    await CloudDB.logActivity('Admin', 'Updated Order Status', `Order #${orderId} -> ${newStatus}`);
+                    await CloudDB.logActivity('Admin', 'Updated Order Status', `Order #${cleanOrderId} -> ${newStatus}`);
                     await CloudDB.syncAll();
                 }
-                alert(`Order #${orderId} status updated to "${newStatus}"!`);
-                location.reload();
+
+                alert(`✅ Order #${cleanOrderId} status updated to "${newStatus}"!`);
+                if (typeof grantAccess === 'function') grantAccess();
             } catch (err) {
                 alert('Error updating status: ' + err.message);
             }
         };
 
-        // Security escaping utility to strip unauthorized raw user code strings
-        function escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
-        }
-
-        // Run validation check immediately upon document parsing lifecycle end
-        document.addEventListener('DOMContentLoaded', async function () {
-            // Pull latest users & orders from Firebase cloud first
-            if (window.CloudDB) {
-                await CloudDB.syncAll();
-            }
-
-            if (sessionStorage.getItem('adminSessionActive') === 'true') {
-                grantAccess();
-            }
-        });
 
     </script>
 
@@ -1087,31 +1108,71 @@
 
         // Action Handler for Cancel Button
         window.cancelUserOrder = async function (orderId) {
-            if (!confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
-
-            let centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            centralOrders = centralOrders.map(order => {
-                if (String(order.orderId) === String(orderId)) {
-                    order.status = 'Cancelled - by Mujaddidi Collection Seller';
-                }
-                return order;
-            });
-            localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrders));
+            if (!confirm(`Are you sure you want to cancel Order #${orderId}?`)) return;
 
             try {
-                if (window.CloudDB && typeof CloudDB.updateOrder === 'function') {
-                    await CloudDB.updateOrder(orderId, {
-                        status: 'Cancelled - by Mujaddidi Collection'
-                    }, 'Mujaddidi Collection Seller');
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+                const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+                // 1. Fetch all orders & users so we get the exact Firebase key and customer email
+                const [ordersRes, usersRes] = await Promise.all([
+                    fetch(`${dbBaseUrl}/storeData/orders.json`),
+                    fetch(`${dbBaseUrl}/storeData/users.json`)
+                ]);
+                const allOrders = await ordersRes.json();
+                const allUsers = await usersRes.json();
+
+                let targetKey = cleanOrderId;
+                let targetOrder = { orderId: cleanOrderId };
+
+                if (allOrders) {
+                    const foundEntry = Object.entries(allOrders).find(
+                        ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (foundEntry) {
+                        targetKey = foundEntry[0];
+                        targetOrder = foundEntry[1];
+                    }
                 }
+
+                // 2. Update status in Firebase
+                const cancelStatus = 'Cancelled - by Mujaddidi Collection Seller';
+                const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: cancelStatus,
+                        updatedAt: new Date().toLocaleString('en-IN')
+                    })
+                });
+                if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+
+                // 3. Find customer email & send Admin Cancellation Email
+                let recipientEmail = targetOrder.customer?.email || '';
+                if (!recipientEmail && allUsers) {
+                    const acctUser = (targetOrder.customer?.accountUser || '').toLowerCase();
+                    const matchedUser = Object.values(allUsers).find(
+                        (u) => (u.username || '').toLowerCase() === acctUser
+                    );
+                    recipientEmail = matchedUser?.email || '';
+                }
+
+                if (recipientEmail && window.CloudDB && typeof CloudDB.sendOrderCancelledEmail === 'function') {
+                    await CloudDB.sendOrderCancelledEmail(targetOrder, recipientEmail, 'admin');
+                }
+
+                if (window.CloudDB) {
+                    await CloudDB.logActivity('Admin', 'Cancelled Order', `Order #${cleanOrderId} cancelled by Seller`);
+                    await CloudDB.syncAll();
+                }
+
+                alert(`❌ Order #${cleanOrderId} cancelled and notification email sent to customer.`);
+                if (typeof grantAccess === 'function') grantAccess();
             } catch (err) {
-                console.error('Firebase cancel sync error:', err);
+                alert('Error cancelling order: ' + err.message);
             }
-
-            alert("❌ Order has been successfully cancelled by seller.");
-            window.location.reload();
         };
-
 
     </script>
 
@@ -1355,62 +1416,159 @@
     </script>
 
     <script>
+        // Send Official Receipt UI + Downloadable A4 PDF Link via EmailJS (Replaces old Node.js mailer)
+        // Send Exact Original Invoice Receipt UI + A4 PDF Download Link via EmailJS
         window.sendemailReceipt = async function (orderId) {
-
-            const centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            const allUsers = JSON.parse(localStorage.getItem('mujaddidiUsers')) || [];
-            const order = centralOrders.find(o => String(o.orderId) === String(orderId));
-
-            if (!order) {
-                alert("Order not found.");
-                return;
-            }
-
-            // Find customer email from order or registered users list
-            const accountUser = (order.customer && order.customer.accountUser) || '';
-            const matchedUser = allUsers.find(u => u.username.toLowerCase() === accountUser.toLowerCase());
-            let customerEmail = (order.customer && order.customer.email) || (matchedUser && matchedUser.email) || '';
-
-            if (!customerEmail) {
-                customerEmail = prompt("No registered email found for this order. Enter customer email to send PDF receipt:");
-                if (!customerEmail) return;
-            }
-
-            // Keep phone extraction only so it prints cleanly on the PDF invoice
-            const addressText = String(order.shippingAddress || order.address || '');
-            const phoneMatch = addressText.match(/(?:\+91[\-\s]?)?[6-9](?:[\s\-]?\d){9}/);
-            let cleanPhone = (phoneMatch && phoneMatch[0]) ? phoneMatch[0].replace(/\D/g, '') : 'N/A';
-            if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
-
-            const payload = {
-                orderId: order.orderId,
-                date: order.date || 'N/A',
-                accountUser: accountUser || 'Guest',
-                customerName: (order.customer && (order.customer.name || order.customer.accountUser)) || order.customerName || 'Valued Customer',
-                customerEmail: customerEmail.trim(),
-                cleanPhone: cleanPhone,
-                address: addressText,
-                items: order.items || [],
-                itemsDescription: order.itemsDescription || '',
-                totalPaid: parseFloat(order.totalPaid || order.totalAmount || 0).toFixed(2)
-            };
-
             try {
-                const response = await fetch('/api/send-email-receipt', {
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+                const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+                const [ordersRes, usersRes] = await Promise.all([
+                    fetch(`${dbBaseUrl}/storeData/orders.json`),
+                    fetch(`${dbBaseUrl}/storeData/users.json`)
+                ]);
+                const allOrders = await ordersRes.json();
+                const allUsers = await usersRes.json();
+
+                let targetOrder = null;
+                if (allOrders) {
+                    const found = Object.entries(allOrders).find(
+                        ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (found) targetOrder = found[1];
+                }
+                if (!targetOrder) {
+                    alert(`Order #MJD-${cleanOrderId} not found.`);
+                    return;
+                }
+
+                let recipientEmail = targetOrder.customer?.email || '';
+                if (!recipientEmail && allUsers) {
+                    const acctUser = (targetOrder.customer?.accountUser || '').toLowerCase();
+                    const matchedUser = Object.values(allUsers).find(
+                        (u) => (u.username || '').toLowerCase() === acctUser ||
+                            (u.email || '').toLowerCase() === acctUser
+                    );
+                    recipientEmail = matchedUser?.email || (acctUser.includes('@') ? acctUser : '');
+                }
+
+                if (!recipientEmail) {
+                    recipientEmail = prompt(`No email on file for #MJD-${cleanOrderId}. Enter customer email:`) || '';
+                }
+                if (!recipientEmail || !recipientEmail.includes('@')) return;
+
+                const baseSiteUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+                const pdfDownloadUrl = `${baseSiteUrl}/receipt.html?id=${cleanOrderId}&download=1`;
+
+                const totalAmt = Number(targetOrder.totalPaid || targetOrder.totalAmount || 0).toFixed(2);
+                const formattedAddr = (targetOrder.shippingAddress || 'Address on file')
+                    .replace(/,\s*PIN/i, '<br>PIN')
+                    .replace(/,\s*Ph(?:one)?:/i, '<br>Phone:');
+
+                const items = targetOrder.items || [];
+                const itemsRows = items.length > 0
+                    ? items.map((item, idx) => {
+                        const isLast = idx === items.length - 1;
+                        const border = isLast ? 'border-bottom:2px solid #051532;' : 'border-bottom:1px solid #eeeeee;';
+                        return `
+                            <tr>
+                                <td style="padding:10px 8px; ${border} color:#222;">${item.name}</td>
+                                <td style="padding:10px 8px; ${border} text-align:center; color:#222;">${item.quantity}</td>
+                                <td style="padding:10px 8px; ${border} text-align:right; color:#222;">₹${Number(item.price || 0).toFixed(2)}</td>
+                            </tr>
+                        `;
+                    }).join('')
+                    : `<tr><td style="padding:10px 8px; border-bottom:2px solid #051532;">${targetOrder.itemsDescription || 'Mujaddidi Collection Items'}</td><td style="padding:10px 8px; border-bottom:2px solid #051532; text-align:center;">1</td><td style="padding:10px 8px; border-bottom:2px solid #051532; text-align:right;">₹${totalAmt}</td></tr>`;
+
+                const receiptHtml = `
+                    <div style="background:#ffffff; border:1px solid #e5e7eb; padding:22px; margin:14px 0; font-family:'Segoe UI',Arial,sans-serif; color:#1a1a1a;">
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:22px;">
+                            <tr>
+                                <td style="vertical-align:top;">
+                                    <div style="font-size:22px; font-weight:800;"><span style="color:#051532;">Mujaddidi</span> <span style="color:#b07d2b;">Collection</span></div>
+                                    <div style="font-size:11px; color:#555; margin-top:3px;">Premium Traditional Apparel &amp; Essentials</div>
+                                </td>
+                                <td style="text-align:right; vertical-align:top; font-size:12px; color:#555; line-height:1.6;">
+                                    <div style="font-size:13px; font-weight:800; color:#051532;">INVOICE RECEIPT</div>
+                                    Invoice ID: #MJD-${cleanOrderId}<br>
+                                    Order Date: ${targetOrder.date || 'N/A'}<br>
+                                    Account User: ${targetOrder.customer?.accountUser || targetOrder.customer?.name || 'Guest'}
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div style="font-size:11px; font-weight:800; color:#051532; border-bottom:2px solid #eba345; padding-bottom:5px; margin-bottom:10px;">
+                            DELIVERY DESTINATION
+                        </div>
+                        <div style="background:#fafafa; border-left:3.5px solid #051532; padding:10px 14px; margin-bottom:22px; font-size:12px; color:#444; line-height:1.6;">
+                            ${formattedAddr}
+                        </div>
+
+                        <div style="font-size:11px; font-weight:800; color:#051532; border-bottom:2px solid #eba345; padding-bottom:5px; margin-bottom:8px;">
+                            ORDER ITEMS SUMMARY
+                        </div>
+                        <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:left; font-size:10.5px; color:#888; padding:8px; border-bottom:1px solid #eee;">ITEM DESCRIPTION</th>
+                                    <th style="text-align:center; font-size:10.5px; color:#888; padding:8px; border-bottom:1px solid #eee;">QTY</th>
+                                    <th style="text-align:right; font-size:10.5px; color:#888; padding:8px; border-bottom:1px solid #eee;">PRICE</th>
+                                </tr>
+                            </thead>
+                            <tbody>${itemsRows}</tbody>
+                        </table>
+
+                        <div style="text-align:right; padding:12px 8px 18px 8px; border-bottom:1px dashed #ddd; margin-bottom:14px;">
+                            <span style="font-size:14px; font-weight:800; color:#051532; margin-right:35px;">Grand Total Summary:</span>
+                            <span style="font-size:15px; font-weight:800; color:#b07d2b;">₹${totalAmt}</span>
+                        </div>
+
+                        <div style="text-align:center; font-size:11px; color:#555; line-height:1.6; margin-bottom:16px;">
+                            <strong style="color:#051532; display:block;">Thank you for shopping with Mujaddidi Collection!</strong>
+                            This is an automatically generated system electronic invoice receipt documentation record.
+                        </div>
+
+                        <div style="text-align:center;">
+                            <a href="${pdfDownloadUrl}" style="background:#051532; color:#eba345; padding:10px 20px; text-decoration:none; border-radius:5px; font-weight:bold; font-size:12.5px; display:inline-block;">
+                                ⬇ Download A4 PDF (Receipt_MJD-${cleanOrderId}.pdf)
+                            </a>
+                        </div>
+                    </div>
+                `;
+
+                const endpoint = 'https://api.emailjs.com/api/v1.0/email/send';
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({
+                        service_id: window.EMAILJS_SERVICE_ID,
+                        template_id: window.EMAILJS_ORDER_TEMPLATE_ID,
+                        user_id: window.EMAILJS_PUBLIC_KEY,
+                        template_params: {
+                            to_email: recipientEmail.trim().toLowerCase(),
+                            to_name: targetOrder.customer?.name || targetOrder.customer?.accountUser || 'Customer',
+                            email_subject: `Receipt_MJD-${cleanOrderId} • Mujaddidi Collection`,
+                            status_message: 'Please find your official electronic invoice receipt below.',
+                            receipt_html: receiptHtml,
+                            order_id: cleanOrderId,
+                            order_date: targetOrder.date || new Date().toLocaleDateString('en-IN'),
+                            payment_method: targetOrder.paymentMethod || 'Cash on Delivery',
+                            total_amount: totalAmt,
+                            items_summary: targetOrder.itemsDescription || 'Mujaddidi Collection Items',
+                            shipping_address: targetOrder.shippingAddress || 'Address on file',
+                        },
+                    }),
                 });
 
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    alert(`✅ Official PDF Receipt emailed automatically to ${customerEmail}!`);
-                } else {
-                    alert("❌ Error: " + (data.error || "Could not send email receipt."));
+                if (!res.ok) throw new Error(`EmailJS error (${res.status})`);
+                if (window.CloudDB) {
+                    await CloudDB.logActivity('Admin', 'Emailed A4 Receipt', `Receipt_MJD-${cleanOrderId} sent to ${recipientEmail}`);
                 }
+                alert(`✅ Receipt_MJD-${cleanOrderId} emailed to ${recipientEmail}!`);
+
             } catch (err) {
-                alert("❌ Connection Error: " + err.message);
+                alert('Error sending receipt email: ' + err.message);
             }
         };
 

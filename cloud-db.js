@@ -1,5 +1,5 @@
 window.EMAILJS_SERVICE_ID = 'service_tju7vgl';
-window.EMAILJS_TEMPLATE_ID = 'template_sd8xdzm';
+window.EMAILJS_TEMPLATE_ID = 'template_hw93k99';
 window.EMAILJS_ORDER_TEMPLATE_ID = 'template_069yomu';
 window.EMAILJS_PUBLIC_KEY = 'oEsfnza8TzSc7dMTy';
 
@@ -311,8 +311,10 @@ window.CloudDB = {
     async sendOrderConfirmationEmail(order, customerEmail) {
         if (!customerEmail || !customerEmail.includes('@')) return false;
 
+        const cleanId = String(order.orderId).replace(/^#?MJD-/i, '');
+
         try {
-            const res = await fetch('https://emailjs.com', {
+            const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -322,7 +324,9 @@ window.CloudDB = {
                     template_params: {
                         to_email: customerEmail.trim().toLowerCase(),
                         to_name: order.customer?.name || order.customer?.accountUser || 'Customer',
-                        order_id: String(order.orderId),
+                        email_subject: `Order Confirmed! #MJD-${cleanId} • Mujaddidi Collection`,
+                        status_message: 'Thank you for shopping with Mujaddidi Collection! Your order has been placed successfully.',
+                        order_id: cleanId,
                         order_date: order.date || new Date().toLocaleDateString('en-IN'),
                         payment_method: order.paymentMethod || 'Cash on Delivery',
                         total_amount: Number(order.totalPaid || order.totalAmount || 0).toFixed(2),
@@ -333,12 +337,48 @@ window.CloudDB = {
             });
             return res.ok;
         } catch (e) {
-            console.log('Order email failed:', e);
+            console.log('Order confirmation email failed:', e);
             return false;
         }
     },
 
+    async sendOrderCancelledEmail(order, customerEmail, cancelledBy) {
+        if (!customerEmail || !customerEmail.includes('@')) return false;
 
+        const cleanId = String(order.orderId).replace(/^#?MJD-/i, '');
+        const statusMsg =
+            cancelledBy === 'admin'
+                ? 'We regret to inform you that your order has been cancelled by Mujaddidi Collection.'
+                : 'Your order has been cancelled as per your request.';
+
+        try {
+            const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    service_id: window.EMAILJS_SERVICE_ID,
+                    template_id: window.EMAILJS_ORDER_TEMPLATE_ID,
+                    user_id: window.EMAILJS_PUBLIC_KEY,
+                    template_params: {
+                        to_email: customerEmail.trim().toLowerCase(),
+                        to_name: order.customer?.name || order.customer?.accountUser || 'Customer',
+                        email_subject: `Order Cancelled #MJD-${cleanId} • Mujaddidi Collection`,
+                        status_message: statusMsg,
+                        order_id: cleanId,
+                        order_date: order.date || new Date().toLocaleDateString('en-IN'),
+                        payment_method: order.paymentMethod || 'Cash on Delivery',
+                        total_amount: Number(order.totalPaid || order.totalAmount || 0).toFixed(2),
+                        items_summary: order.itemsDescription || 'Mujaddidi Collection Items',
+                        shipping_address: order.shippingAddress || 'Address on file',
+                    },
+                }),
+            });
+            return res.ok;
+        } catch (e) {
+            console.log('Order cancellation email failed:', e);
+            return false;
+        }
+    },
 
 };
 

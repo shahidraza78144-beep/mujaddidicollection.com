@@ -1098,6 +1098,74 @@
         }
     };
 
+    // Customer Order Cancellation (Updates Firebase + Sends "Cancelled as per your request" Email)
+    window.cancelUserOrder = async function (orderId) {
+        if (!confirm(`Are you sure you want to cancel Order #MJD-${orderId}?`)) return;
+
+        try {
+            const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+            const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+            // 1. Find the exact order in Firebase
+            const [ordersRes, usersRes] = await Promise.all([
+                fetch(`${dbBaseUrl}/storeData/orders.json`),
+                fetch(`${dbBaseUrl}/storeData/users.json`)
+            ]);
+            const allOrders = await ordersRes.json();
+            const allUsers = await usersRes.json();
+
+            let targetKey = cleanOrderId;
+            let targetOrder = { orderId: cleanOrderId };
+
+            if (allOrders) {
+                const foundEntry = Object.entries(allOrders).find(
+                    ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                        String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                );
+                if (foundEntry) {
+                    targetKey = foundEntry[0];
+                    targetOrder = foundEntry[1];
+                }
+            }
+
+            // 2. Mark order as Cancelled in Firebase
+            const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status: 'Cancelled',
+                    updatedAt: new Date().toLocaleString('en-IN')
+                })
+            });
+            if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+
+            // 3. Get customer's email & send "cancelled as per your request" email
+            const sessionUser = (localStorage.getItem('activeUserSession') || '').trim().toLowerCase();
+            let recipientEmail = targetOrder.customer?.email || '';
+            if (!recipientEmail && allUsers) {
+                const matchedUser = Object.values(allUsers).find(
+                    (u) => (u.username || '').toLowerCase() === sessionUser ||
+                        (u.email || '').toLowerCase() === sessionUser
+                );
+                recipientEmail = matchedUser?.email || (sessionUser.includes('@') ? sessionUser : '');
+            }
+
+            if (recipientEmail && window.CloudDB && typeof CloudDB.sendOrderCancelledEmail === 'function') {
+                await CloudDB.sendOrderCancelledEmail(targetOrder, recipientEmail, 'customer');
+            }
+
+            if (window.CloudDB) {
+                await CloudDB.logActivity(sessionUser || 'Customer', 'Cancelled Order', `Order #${cleanOrderId} cancelled by Customer`);
+            }
+
+            alert(`Order #MJD-${cleanOrderId} has been cancelled as per your request.`);
+            if (typeof renderOrderHistory === 'function') renderOrderHistory();
+        } catch (err) {
+            alert('Error cancelling order: ' + err.message);
+        }
+    };
+
+
 </script>
 
 <!-- PART 2: RECEIPT PRINT GENERATION CONTROLLER -->

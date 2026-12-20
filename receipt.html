@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title id="pageTitle">Receipt_MJD</title>
+
+    <style>
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #1a1a1a;
+        }
+
+        .toolbar {
+            max-width: 210mm;
+            margin: 0 auto 14px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-download {
+            background: #051532;
+            color: #eba345;
+            border: none;
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #a4-invoice {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 16mm 18mm;
+            box-sizing: border-box;
+            box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 34px;
+        }
+
+        .brand-title {
+            font-size: 26px;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-title .navy {
+            color: #051532;
+        }
+
+        .brand-title .gold {
+            color: #b07d2b;
+        }
+
+        .brand-sub {
+            margin: 4px 0 0 0;
+            font-size: 12px;
+            color: #555555;
+        }
+
+        .invoice-meta {
+            text-align: right;
+            font-size: 12.5px;
+            color: #555555;
+            line-height: 1.65;
+        }
+
+        .invoice-meta h2 {
+            margin: 0 0 2px 0;
+            font-size: 14px;
+            font-weight: 800;
+            color: #051532;
+            letter-spacing: 0.4px;
+        }
+
+        .section-heading {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #051532;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border-bottom: 2px solid #eba345;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        .address-box {
+            background: #fafafa;
+            border-left: 3.5px solid #051532;
+            padding: 12px 16px;
+            margin-bottom: 32px;
+            font-size: 12.5px;
+            color: #444444;
+            line-height: 1.7;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+        }
+
+        th {
+            font-size: 11px;
+            font-weight: 700;
+            color: #888888;
+            text-transform: uppercase;
+            padding: 8px 10px;
+            border-bottom: 1px solid #eeeeee;
+        }
+
+        td {
+            font-size: 13px;
+            color: #222222;
+            padding: 12px 10px;
+            border-bottom: 2px solid #051532;
+        }
+
+        .grand-total-row {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 65px;
+            padding: 8px 10px 28px 10px;
+            border-bottom: 1px dashed #dddddd;
+            margin-bottom: 20px;
+        }
+
+        .grand-total-label {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #051532;
+        }
+
+        .grand-total-value {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: #b07d2b;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 11.5px;
+            color: #555555;
+            line-height: 1.6;
+        }
+
+        .footer-note strong {
+            color: #051532;
+            display: block;
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .toolbar {
+                display: none;
+            }
+
+            #a4-invoice {
+                box-shadow: none;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toolbar">
+        <span style="font-weight:bold; color:#051532;">📄 Mujaddidi Collection • A4 Electronic Receipt</span>
+        <button class="btn-download" onclick="downloadA4PDF()">⬇ Download A4 PDF</button>
+    </div>
+
+    <div id="a4-invoice">
+        <div class="header-row">
+            <div>
+                <h1 class="brand-title"><span class="navy">Mujaddidi</span> <span class="gold">Collection</span></h1>
+                <p class="brand-sub">Premium Traditional Apparel &amp; Essentials</p>
+            </div>
+            <div class="invoice-meta">
+                <h2>INVOICE RECEIPT</h2>
+                <div>Invoice ID: <span id="invId">#MJD-...</span></div>
+                <div>Order Date: <span id="invDate">...</span></div>
+                <div>Account User: <span id="acctUser">Guest</span></div>
+            </div>
+        </div>
+
+        <div class="section-heading">DELIVERY DESTINATION</div>
+        <div class="address-box" id="deliveryBox">
+            Loading delivery address...
+        </div>
+
+        <div class="section-heading">ORDER ITEMS SUMMARY</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align:left; width:65%;">ITEM DESCRIPTION</th>
+                    <th style="text-align:center; width:15%;">QTY</th>
+                    <th style="text-align:right; width:20%;">PRICE</th>
+                </tr>
+            </thead>
+            <tbody id="itemsBody">
+                <tr>
+                    <td colspan="3" style="text-align:center;">Loading items...</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="grand-total-row">
+            <span class="grand-total-label">Grand Total Summary:</span>
+            <span class="grand-total-value" id="grandTotal">₹0.00</span>
+        </div>
+
+        <div class="footer-note">
+            <strong>Thank you for shopping with Mujaddidi Collection!</strong>
+            This is an automatically generated system electronic invoice receipt documentation record.
+        </div>
+    </div>
+
+    <script src="https://cloudflare.com"></script>
+
+    <script>
+        const DB_URL = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+        const params = new URLSearchParams(window.location.search);
+        const rawId = (params.get('id') || '').replace(/^#?MJD-/i, '').trim();
+        const autoDownload = params.get('download') === '1';
+
+        async function loadInvoice() {
+            if (!rawId) return;
+            const res = await fetch(`${DB_URL}/storeData/orders.json`);
+            const all = await res.json();
+            if (!all) return;
+
+            const found = Object.entries(all).find(
+                ([k, v]) => String(k).replace(/^#?MJD-/i, '') === rawId || String(v?.orderId || '').replace(/^#?MJD-/i, '') === rawId
+            );
+            if (!found) return;
+
+            const order = found[1];
+            const total = Number(order.totalPaid || order.totalAmount || 0).toFixed(2);
+
+            document.getElementById('pageTitle').textContent = `Receipt_MJD-${rawId}`;
+            document.getElementById('invId').textContent = `#MJD-${rawId}`;
+            document.getElementById('invDate').textContent = order.date || 'N/A';
+            document.getElementById('acctUser').textContent = order.customer?.accountUser || order.customer?.name || 'Guest';
+            document.getElementById('grandTotal').textContent = `₹${total}`;
+
+            // Format address lines cleanly just like your original PDF
+            const rawAddr = order.shippingAddress || 'Address on file';
+            document.getElementById('deliveryBox').innerHTML = rawAddr
+                .replace(/,\s*PIN/i, '<br>PIN')
+                .replace(/,\s*Ph(?:one)?:/i, '<br>Phone:');
+
+            const items = order.items || [];
+            document.getElementById('itemsBody').innerHTML = items.length > 0
+                ? items.map((i, idx) => {
+                    const isLast = idx === items.length - 1;
+                    const borderStyle = isLast ? 'border-bottom: 2px solid #051532;' : 'border-bottom: 1px solid #eeeeee;';
+                    return `
+                        <tr>
+                            <td style="${borderStyle}">${i.name}</td>
+                            <td style="text-align:center; ${borderStyle}">${i.quantity}</td>
+                            <td style="text-align:right; ${borderStyle}">₹${Number(i.price || 0).toFixed(2)}</td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td>${order.itemsDescription || 'Mujaddidi Collection Items'}</td><td style="text-align:center;">1</td><td style="text-align:right;">₹${total}</td></tr>`;
+
+            if (autoDownload) {
+                setTimeout(downloadA4PDF, 600);
+            }
+        }
+
+        function downloadA4PDF() {
+            const element = document.getElementById('a4-invoice');
+            html2pdf().set({
+                margin: 0,
+                filename: `Receipt_MJD-${rawId}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(element).save();
+        }
+
+        loadInvoice();
+    </script>
+</body>
+
+</html>
