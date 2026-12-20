@@ -472,13 +472,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isMobile) {
             const box = document.getElementById('mjdQrBox');
 
-            // 1. Check if apkUrl is actually defined and non-empty
             if (typeof apkUrl === 'undefined' || !apkUrl) {
                 if (box) box.innerHTML = '<span style="font-size:11px; color:red;">Error: apkUrl missing</span>';
                 return;
             }
 
-            // 2. Helper function to draw the QR
             const renderQR = () => {
                 if (box && window.QRCode) {
                     box.innerHTML = '';
@@ -493,7 +491,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             };
 
-            // 3. If QRCode is already loaded, render immediately; otherwise load the full CDN file
             if (window.QRCode) {
                 renderQR();
             } else {
@@ -506,6 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.head.appendChild(qrScript);
             }
         }
-
+    }, 1500);
+});
 
 
