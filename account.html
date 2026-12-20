@@ -419,6 +419,8 @@
 
 <!-- Make sure this line is right ABOVE your <script> tag in account.html -->
 <script src="cloud-db.js"></script>
+
+
 <script>
     document.addEventListener('DOMContentLoaded', async function () {
         const regForm = document.getElementById('RegForm');
@@ -1043,15 +1045,32 @@
         btn.textContent = 'Submitting Request...';
 
         try {
-            const centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            const targetOrder = centralOrders.find(o => String(o.orderId) === String(activeReturnOrderId)) || {};
+            const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app';
+            const cleanOrderId = String(activeReturnOrderId).replace(/^#?MJD-/i, '').trim();
+
+            // Find exact order key and object from Firebase
+            const ordersRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
+            const allOrders = await ordersRes.json();
+            let targetOrderKey = cleanOrderId;
+            let targetOrder = {};
+
+            if (allOrders) {
+                const found = Object.entries(allOrders).find(
+                    ([k, v]) => String(k).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                        String(v?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                );
+                if (found) {
+                    targetOrderKey = found[0];
+                    targetOrder = found[1];
+                }
+            }
 
             const prefix = selectedReqType === 'Return' ? 'RET' : 'EXC';
             const refId = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
 
             const requestPayload = {
                 refId,
-                orderId: activeReturnOrderId,
+                orderId: cleanOrderId,
                 type: selectedReqType,
                 reason,
                 problem,
@@ -1066,14 +1085,15 @@
             };
 
             // 1. Save Return/Exchange Request in Firebase
-            await fetch(`${window.FIREBASE_DB_URL}/storeData/returnRequests/${refId}.json`, {
+            const reqRes = await fetch(`${dbBaseUrl}/storeData/returnRequests/${refId}.json`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(requestPayload)
             });
+            if (!reqRes.ok) throw new Error(`Firebase error saving request (${reqRes.status})`);
 
-            // 2. Link Reference ID & Status onto the Order record
-            await fetch(`${window.FIREBASE_DB_URL}/storeData/orders/${activeReturnOrderId}.json`, {
+            // 2. Link Reference ID & Status onto the exact Order record so status pill & timeline appear!
+            const ordRes = await fetch(`${dbBaseUrl}/storeData/orders/${targetOrderKey}.json`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -1082,9 +1102,10 @@
                     returnStatus: 'Pending Review'
                 })
             });
+            if (!ordRes.ok) throw new Error(`Firebase error updating order (${ordRes.status})`);
 
             if (window.CloudDB) {
-                await CloudDB.logActivity(currentUser, `Requested ${selectedReqType}`, `Ref #${refId} for Order #${activeReturnOrderId}`);
+                await CloudDB.logActivity(currentUser, `Requested ${selectedReqType}`, `Ref #${refId} for Order #${cleanOrderId}`);
             }
 
             btn.style.display = 'none';
@@ -1099,6 +1120,7 @@
     };
 
     // Customer Order Cancellation (Updates Firebase + Sends "Cancelled as per your request" Email)
+
     window.cancelUserOrder = async function (orderId) {
         if (!confirm(`Are you sure you want to cancel Order #MJD-${orderId}?`)) return;
 
