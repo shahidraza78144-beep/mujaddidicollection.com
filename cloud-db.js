@@ -411,27 +411,24 @@ document.querySelectorAll('.footer-col-3 li').forEach((li) => {
 });
 
 
-// Smart Device-Aware App Download Popup (Mobile Button vs. Desktop/Laptop QR Code)
+/// Smart Device-Aware App Download Popup (100% Reliable Built-in QR Generator)
 document.addEventListener('DOMContentLoaded', () => {
-    // Skip popup on Admin Panel or if user already dismissed it in this session
     if (window.location.pathname.toLowerCase().includes('admin.html')) return;
     if (sessionStorage.getItem('mjd_app_popup_dismissed') === '1') return;
 
     const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.0.0/Mujaddidi-Collection.apk';
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
-    const qrApiUrl = 'https://qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(apkUrl);
-
 
     const overlay = document.createElement('div');
     overlay.id = 'mjdAppPromoModal';
     overlay.style.cssText = 'position:fixed; inset:0; background:rgba(5,21,50,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px; font-family:Arial,sans-serif;';
 
     const desktopContent = `
-        <div style="background:#fdfaf4; border:1.5px solid #eba345; border-radius:10px; padding:14px; margin:14px auto; display:inline-block;">
-            <img src="${qrApiUrl}" alt="Scan QR to Download Mujaddidi Collection App" style="width:165px; height:165px; display:block; border-radius:6px;">
+        <div id="mjdQrBox" style="background:#ffffff; border:2px solid #eba345; border-radius:10px; padding:12px; margin:14px auto; width:174px; height:174px; display:flex; align-items:center; justify-content:center;">
+            <span style="font-size:11px; color:#666;">Generating QR...</span>
         </div>
         <p style="font-size:13px; color:#333; margin:0 0 14px 0; line-height:1.5;">
-            📱 <strong>Scan this QR code with your phone camera</strong> to download the official <strong>Mujaddidi Collection</strong> Android App for faster shopping &amp; live order alerts!
+            📱 <strong>Scan this QR code with your phone camera</strong> to download the official <strong>Mujaddidi Collection</strong> Android App!
         </p>
         <a href="${apkUrl}" style="display:inline-block; background:#051532; color:#eba345; text-decoration:none; padding:10px 20px; border-radius:6px; font-weight:bold; font-size:13px; margin-bottom:8px;">
             ⬇ Direct Download (.APK)
@@ -470,8 +467,28 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         document.getElementById('closeMjdAppPopup').onclick = closeFn;
         document.getElementById('dismissMjdAppPopup').onclick = closeFn;
+
+        // Render QR Code locally on Desktop/Laptop via QRCode.js
+        if (!isMobile) {
+            const qrScript = document.createElement('script');
+            qrScript.src = 'https://cloudflare.com';
+            qrScript.onload = () => {
+                const box = document.getElementById('mjdQrBox');
+                if (box && window.QRCode) {
+                    box.innerHTML = '';
+                    new QRCode(box, {
+                        text: apkUrl,
+                        width: 150,
+                        height: 150,
+                        colorDark: '#051532',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
+            };
+            document.head.appendChild(qrScript);
+        }
     }, 1500);
 });
-
 
 
