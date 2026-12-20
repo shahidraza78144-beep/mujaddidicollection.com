@@ -374,300 +374,474 @@
         </div>
     </div>
 
+    </section>
 
-</body>
-</section>
+    <!-- Verified Buyer Rating & Review Modal -->
+    <div id="webReviewModal"
+        style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div
+            style="background:#fff; width:100%; max-width:440px; border-radius:12px; padding:22px; box-shadow:0 10px 30px rgba(0,0,0,0.2); font-family:sans-serif;">
+            <h3 style="margin:0 0 4px 0; color:#051532;">⭐ Rate &amp; Review Product</h3>
+            <p id="revModalOrderSub" style="margin:0 0 14px 0; font-size:12px; color:#666;">Verified Purchase</p>
+
+            <label style="display:block; font-size:12px; font-weight:bold; color:#051532; margin-bottom:5px;">1. SELECT
+                PRODUCT FROM ORDER:</label>
+            <select id="revProductSelect"
+                style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:12px; font-size:13px;"></select>
+
+            <label style="display:block; font-size:12px; font-weight:bold; color:#051532; margin-bottom:5px;">2. YOUR
+                RATING:</label>
+            <div id="revStarRow" style="display:flex; gap:8px; margin-bottom:14px; font-size:26px; cursor:pointer;">
+                <span onclick="setWebReviewStars(1)" data-star="1">★</span>
+                <span onclick="setWebReviewStars(2)" data-star="2">★</span>
+                <span onclick="setWebReviewStars(3)" data-star="3">★</span>
+                <span onclick="setWebReviewStars(4)" data-star="4">★</span>
+                <span onclick="setWebReviewStars(5)" data-star="5">★</span>
+            </div>
+
+            <label style="display:block; font-size:12px; font-weight:bold; color:#051532; margin-bottom:5px;">3. WRITE
+                YOUR REVIEW:</label>
+            <textarea id="revCommentInput" rows="3"
+                placeholder="Share your experience with quality, fit, and delivery..."
+                style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box; margin-bottom:12px;"></textarea>
+
+            <label style="display:block; font-size:12px; font-weight:bold; color:#051532; margin-bottom:5px;">4. ADD
+                PRODUCT PHOTO (OPTIONAL):</label>
+            <input type="file" id="revPhotoInput" accept="image/*" onchange="previewWebReviewPhoto(event)"
+                style="font-size:12px; margin-bottom:8px;">
+            <div id="revPhotoPreviewWrap" style="display:none; margin-bottom:12px;">
+                <img id="revPhotoPreview"
+                    style="width:72px; height:72px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">
+                <button type="button" onclick="clearWebReviewPhoto()"
+                    style="font-size:11px; color:#c5221f; background:none; border:none; cursor:pointer; margin-left:8px;">Remove
+                    Photo</button>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:10px;">
+                <button type="button" onclick="document.getElementById('webReviewModal').style.display='none'"
+                    style="padding:10px 16px; border:none; border-radius:6px; background:#e5e7eb; color:#333; font-weight:bold; cursor:pointer;">Cancel</button>
+                <button type="button" id="submitWebReviewBtn" onclick="submitWebProductReview()"
+                    style="padding:10px 18px; border:none; border-radius:6px; background:#051532; color:#eba345; font-weight:bold; cursor:pointer;">Submit
+                    Review</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedWebStars = 5;
+        let selectedWebReviewPhoto = '';
+        let activeReviewOrder = null;
+
+        window.setWebReviewStars = function (count) {
+            selectedWebStars = count;
+            document.querySelectorAll('#revStarRow span').forEach((el) => {
+                const val = Number(el.getAttribute('data-star'));
+                el.style.color = val <= count ? '#eba345' : '#cbd5e1';
+            });
+        };
+
+        window.previewWebReviewPhoto = function (e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 500;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    selectedWebReviewPhoto = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('revPhotoPreview').src = selectedWebReviewPhoto;
+                    document.getElementById('revPhotoPreviewWrap').style.display = 'block';
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearWebReviewPhoto = function () {
+            selectedWebReviewPhoto = '';
+            document.getElementById('revPhotoInput').value = '';
+            document.getElementById('revPhotoPreviewWrap').style.display = 'none';
+        };
+
+        window.openWebReviewModal = function (orderId) {
+            const centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+            activeReviewOrder = centralOrders.find((o) => String(o.orderId) === String(orderId)) || { orderId };
+            document.getElementById('revModalOrderSub').textContent = `Verified Purchase • Order #MJD-${orderId}`;
+
+            const select = document.getElementById('revProductSelect');
+            const items = activeReviewOrder.items || [];
+            if (items.length > 0) {
+                select.innerHTML = items.map((it) => {
+                    const pid = it.id || it.productId || String(it.name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                    return `<option value="${pid}" data-name="${it.name}">${it.name}</option>`;
+                }).join('');
+            } else {
+                const fallbackName = activeReviewOrder.itemsDescription || 'Mujaddidi Collection Product';
+                const fallbackId = fallbackName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                select.innerHTML = `<option value="${fallbackId}" data-name="${fallbackName}">${fallbackName}</option>`;
+            }
+
+            document.getElementById('revCommentInput').value = '';
+            clearWebReviewPhoto();
+            setWebReviewStars(5);
+            document.getElementById('webReviewModal').style.display = 'flex';
+        };
+
+        window.submitWebProductReview = async function () {
+            const select = document.getElementById('revProductSelect');
+            const productId = select.value;
+            const productName = select.options[select.selectedIndex]?.getAttribute('data-name') || 'Product';
+            const comment = document.getElementById('revCommentInput').value.trim();
+            const user = localStorage.getItem('activeUserSession') || activeReviewOrder?.customer?.name || 'Verified Buyer';
+
+            if (!comment) {
+                alert('Please write a short review comment.');
+                return;
+            }
+
+            const btn = document.getElementById('submitWebReviewBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+
+            try {
+                const dbBaseUrl = 'https://firebasedatabase.app';
+                const revId = 'REV-' + Date.now();
+                const reviewPayload = {
+                    id: revId,
+                    productId,
+                    productName,
+                    user,
+                    rating: selectedWebStars,
+                    comment,
+                    photo: selectedWebReviewPhoto || '',
+                    verified: true,
+                    source: 'Website',
+                    date: new Date().toLocaleDateString('en-IN'),
+                    timestamp: Date.now(),
+                };
+
+                // Save under productId AND normalized productName key so both Website & App find it
+                const nameKey = productName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                await fetch(`${dbBaseUrl}/storeData/reviews/${productId}/${revId}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(reviewPayload),
+                });
+                if (nameKey !== productId) {
+                    await fetch(`${dbBaseUrl}/storeData/reviews/${nameKey}/${revId}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(reviewPayload),
+                    });
+                }
+
+                document.getElementById('webReviewModal').style.display = 'none';
+                alert('⭐ Thank you! Your verified review has been published on both the Website and Mobile App.');
+            } catch (err) {
+                alert('Error submitting review: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit Review';
+            }
+        };
+    </script>
 
 
 
 
-<!---------JavaScript for Toggle Menu------->
-<script>
 
-    var navLinks = document.getElementById("navLinks");
+    <!---------JavaScript for Toggle Menu------->
+    <script>
 
-    function showMenu() {
-        navLinks.style.right = "0";
-    }
-    function hideMenu() {
-        navLinks.style.right = "-200px";
-    }
+        var navLinks = document.getElementById("navLinks");
 
-</script>
-
-
-<!-----------js for Toggle Form--------->
-<script>
-
-    var LoginForm = document.getElementById("LoginForm");
-    var RegForm = document.getElementById("RegForm");
-    var Indicator = document.getElementById("Indicator");
-
-    function register() {
-        RegForm.style.transform = "translateX(0px)";
-        LoginForm.style.transform = "translateX(0px)";
-        Indicator.style.transform = "translateX(100px)";
-    }
-
-    function login() {
-        RegForm.style.transform = "translateX(300px)";
-        LoginForm.style.transform = "translateX(300px)";
-        Indicator.style.transform = "translateX(0px)";
-    }
-
-</script>
-
-<!-- Make sure this line is right ABOVE your <script> tag in account.html -->
-<script src="cloud-db.js"></script>
-
-
-<script>
-    document.addEventListener('DOMContentLoaded', async function () {
-        const regForm = document.getElementById('RegForm');
-        const loginForm = document.getElementById('LoginForm');
-        const formContainer = document.querySelector('.form-container');
-        const historyContainer = document.getElementById('orderHistoryContainer');
-
-        if (!window.CloudDB) {
-            console.error("cloud-db.js failed to load! Check that cloud-db.js is in the same folder.");
-            return;
+        function showMenu() {
+            navLinks.style.right = "0";
+        }
+        function hideMenu() {
+            navLinks.style.right = "-200px";
         }
 
+    </script>
 
-        const deviceId = CloudDB.getDeviceId();
-        const activeUser = localStorage.getItem('activeUserSession');
 
-        // 1. Pull latest users, orders & active device list from Firebase
-        const { activeDevices, allSessions } = await CloudDB.syncAll(activeUser || '');
-        // Detect if this browser previously logged in as someone and cleared its history/cache
-        if (!activeUser && allSessions) {
-            for (const [uKey, devMap] of Object.entries(allSessions)) {
-                if (devMap && devMap[deviceId] && devMap[deviceId].status === 'Active') {
-                    await fetch(`${window.FIREBASE_DB_URL}/storeData/sessions/${uKey}/${deviceId}.json`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ status: 'History Cleared', lastActive: new Date().toLocaleString('en-IN') })
-                    });
-                    await fetch(`${window.FIREBASE_DB_URL}/storeData/users/${uKey}.json`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ accountStatus: 'History Cleared' })
-                    });
-                    await CloudDB.logActivity(uKey, 'Browser History Cleared', `Device: ${CloudDB.getDeviceLabel()}`);
-                    await CloudDB.syncAll();
+    <!-----------js for Toggle Form--------->
+    <script>
+
+        var LoginForm = document.getElementById("LoginForm");
+        var RegForm = document.getElementById("RegForm");
+        var Indicator = document.getElementById("Indicator");
+
+        function register() {
+            RegForm.style.transform = "translateX(0px)";
+            LoginForm.style.transform = "translateX(0px)";
+            Indicator.style.transform = "translateX(100px)";
+        }
+
+        function login() {
+            RegForm.style.transform = "translateX(300px)";
+            LoginForm.style.transform = "translateX(300px)";
+            Indicator.style.transform = "translateX(0px)";
+        }
+
+    </script>
+
+    <!-- Make sure this line is right ABOVE your <script> tag in account.html -->
+    <script src="cloud-db.js"></script>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            const regForm = document.getElementById('RegForm');
+            const loginForm = document.getElementById('LoginForm');
+            const formContainer = document.querySelector('.form-container');
+            const historyContainer = document.getElementById('orderHistoryContainer');
+
+            if (!window.CloudDB) {
+                console.error("cloud-db.js failed to load! Check that cloud-db.js is in the same folder.");
+                return;
+            }
+
+
+            const deviceId = CloudDB.getDeviceId();
+            const activeUser = localStorage.getItem('activeUserSession');
+
+            // 1. Pull latest users, orders & active device list from Firebase
+            const { activeDevices, allSessions } = await CloudDB.syncAll(activeUser || '');
+            // Detect if this browser previously logged in as someone and cleared its history/cache
+            if (!activeUser && allSessions) {
+                for (const [uKey, devMap] of Object.entries(allSessions)) {
+                    if (devMap && devMap[deviceId] && devMap[deviceId].status === 'Active') {
+                        await fetch(`${window.FIREBASE_DB_URL}/storeData/sessions/${uKey}/${deviceId}.json`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: 'History Cleared', lastActive: new Date().toLocaleString('en-IN') })
+                        });
+                        await fetch(`${window.FIREBASE_DB_URL}/storeData/users/${uKey}.json`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ accountStatus: 'History Cleared' })
+                        });
+                        await CloudDB.logActivity(uKey, 'Browser History Cleared', `Device: ${CloudDB.getDeviceLabel()}`);
+                        await CloudDB.syncAll();
+                    }
                 }
             }
-        }
 
 
-        // If logged in locally, verify this device wasn't logged out from another device
-        if (activeUser && activeDevices.length > 0 && !activeDevices.some(d => d.deviceId === deviceId)) {
-            localStorage.removeItem('activeUserSession');
-            alert("You were logged out from another device.");
-            window.location.reload();
-            return;
-        }
+            // If logged in locally, verify this device wasn't logged out from another device
+            if (activeUser && activeDevices.length > 0 && !activeDevices.some(d => d.deviceId === deviceId)) {
+                localStorage.removeItem('activeUserSession');
+                alert("You were logged out from another device.");
+                window.location.reload();
+                return;
+            }
 
-        if (activeUser) {
-            displayDashboard(activeUser, activeDevices);
-        }
-        if (typeof renderOrderHistory === 'function') renderOrderHistory();
+            if (activeUser) {
+                displayDashboard(activeUser, activeDevices);
+            }
+            if (typeof renderOrderHistory === 'function') renderOrderHistory();
 
-        // 2. REGISTRATION CONTROLLER (WITH 6-DIGIT EMAIL OTP)
-        if (regForm) {
-            let regOtpInput = document.createElement('input');
-            regOtpInput.type = 'text';
-            regOtpInput.placeholder = 'Enter 6-Digit Email OTP';
-            regOtpInput.maxLength = 6;
-            regOtpInput.style.display = 'none';
-            regOtpInput.style.border = '2px solid #eba345';
-            regOtpInput.style.fontWeight = 'bold';
-            regOtpInput.style.letterSpacing = '3px';
-            regOtpInput.style.textAlign = 'center';
+            // 2. REGISTRATION CONTROLLER (WITH 6-DIGIT EMAIL OTP)
+            if (regForm) {
+                let regOtpInput = document.createElement('input');
+                regOtpInput.type = 'text';
+                regOtpInput.placeholder = 'Enter 6-Digit Email OTP';
+                regOtpInput.maxLength = 6;
+                regOtpInput.style.display = 'none';
+                regOtpInput.style.border = '2px solid #eba345';
+                regOtpInput.style.fontWeight = 'bold';
+                regOtpInput.style.letterSpacing = '3px';
+                regOtpInput.style.textAlign = 'center';
 
-            const regSubmitBtn = regForm.querySelector('button[type="submit"]');
-            regSubmitBtn.textContent = 'Send Verification OTP';
-            regForm.insertBefore(regOtpInput, regSubmitBtn);
+                const regSubmitBtn = regForm.querySelector('button[type="submit"]');
+                regSubmitBtn.textContent = 'Send Verification OTP';
+                regForm.insertBefore(regOtpInput, regSubmitBtn);
 
-            let regOtpSent = false;
+                let regOtpSent = false;
 
-            regForm.addEventListener('submit', async function (e) {
-                e.preventDefault();
-                const username = regForm.querySelector('input[placeholder="Username"]').value.trim();
-                const email = regForm.querySelector('input[placeholder="Email"]').value.trim();
-                const password = regForm.querySelector('input[placeholder="Password"]').value.trim();
+                regForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const username = regForm.querySelector('input[placeholder="Username"]').value.trim();
+                    const email = regForm.querySelector('input[placeholder="Email"]').value.trim();
+                    const password = regForm.querySelector('input[placeholder="Password"]').value.trim();
 
-                if (!username || !email || !password) {
-                    alert("Please fill out all registration fields.");
-                    return;
-                }
-
-                if (!regOtpSent) {
-                    const synced = await CloudDB.syncAll();
-                    const userExists = (synced.users || []).some(
-                        u => u && (
-                            (u.username && u.username.toLowerCase() === username.toLowerCase()) ||
-                            (u.email && u.email.toLowerCase() === email.toLowerCase())
-                        )
-                    );
-
-                    if (userExists) {
-                        alert("Username or Email is already registered! Please log in.");
+                    if (!username || !email || !password) {
+                        alert("Please fill out all registration fields.");
                         return;
                     }
 
-                    try {
+                    if (!regOtpSent) {
+                        const synced = await CloudDB.syncAll();
+                        const userExists = (synced.users || []).some(
+                            u => u && (
+                                (u.username && u.username.toLowerCase() === username.toLowerCase()) ||
+                                (u.email && u.email.toLowerCase() === email.toLowerCase())
+                            )
+                        );
+
+                        if (userExists) {
+                            alert("Username or Email is already registered! Please log in.");
+                            return;
+                        }
+
+                        try {
+                            regSubmitBtn.disabled = true;
+                            regSubmitBtn.textContent = 'Sending OTP...';
+                            await CloudDB.sendEmailOTP(email, username);
+                            regOtpSent = true;
+                            regOtpInput.style.display = 'block';
+                            regSubmitBtn.textContent = 'Verify OTP & Register';
+                            alert(`A 6-digit verification OTP has been sent to ${email}!`);
+                        } catch (err) {
+                            alert(err.message);
+                            regSubmitBtn.textContent = 'Send Verification OTP';
+                        } finally {
+                            regSubmitBtn.disabled = false;
+                        }
+                    } else {
+                        const enteredOtp = regOtpInput.value.trim();
+                        if (enteredOtp.length < 6) {
+                            alert("Please enter the 6-digit OTP sent to your email.");
+                            return;
+                        }
+
                         regSubmitBtn.disabled = true;
-                        regSubmitBtn.textContent = 'Sending OTP...';
-                        await CloudDB.sendEmailOTP(email, username);
-                        regOtpSent = true;
-                        regOtpInput.style.display = 'block';
-                        regSubmitBtn.textContent = 'Verify OTP & Register';
-                        alert(`A 6-digit verification OTP has been sent to ${email}!`);
-                    } catch (err) {
-                        alert(err.message);
-                        regSubmitBtn.textContent = 'Send Verification OTP';
-                    } finally {
+                        const isValid = await CloudDB.verifyEmailOTP(email, enteredOtp);
                         regSubmitBtn.disabled = false;
+
+                        if (!isValid) {
+                            alert("Invalid or expired OTP! Please try again.");
+                            return;
+                        }
+
+                        await CloudDB.registerUser({ username, email, password });
+                        await CloudDB.syncAll();
+
+                        alert("Email Verified & Registration Successful! You can now log in.");
+                        regForm.reset();
+                        regOtpSent = false;
+                        regOtpInput.style.display = 'none';
+                        regSubmitBtn.textContent = 'Send Verification OTP';
+                        if (typeof login === "function") { login(); }
                     }
-                } else {
-                    const enteredOtp = regOtpInput.value.trim();
-                    if (enteredOtp.length < 6) {
-                        alert("Please enter the 6-digit OTP sent to your email.");
-                        return;
-                    }
+                });
+            }
 
-                    regSubmitBtn.disabled = true;
-                    const isValid = await CloudDB.verifyEmailOTP(email, enteredOtp);
-                    regSubmitBtn.disabled = false;
+            // 3. LOGIN CONTROLLER (WITH 6-DIGIT EMAIL OTP)
+            if (loginForm) {
+                let loginOtpInput = document.createElement('input');
+                loginOtpInput.type = 'text';
+                loginOtpInput.placeholder = 'Enter 6-Digit Login OTP';
+                loginOtpInput.maxLength = 6;
+                loginOtpInput.style.display = 'none';
+                loginOtpInput.style.border = '2px solid #eba345';
+                loginOtpInput.style.fontWeight = 'bold';
+                loginOtpInput.style.letterSpacing = '3px';
+                loginOtpInput.style.textAlign = 'center';
 
-                    if (!isValid) {
-                        alert("Invalid or expired OTP! Please try again.");
-                        return;
-                    }
+                const loginSubmitBtn = loginForm.querySelector('button[type="submit"]');
+                loginSubmitBtn.textContent = 'Send Login OTP';
+                loginForm.insertBefore(loginOtpInput, loginSubmitBtn);
 
-                    await CloudDB.registerUser({ username, email, password });
-                    await CloudDB.syncAll();
+                let loginOtpSent = false;
+                let pendingMatchedUser = null;
 
-                    alert("Email Verified & Registration Successful! You can now log in.");
-                    regForm.reset();
-                    regOtpSent = false;
-                    regOtpInput.style.display = 'none';
-                    regSubmitBtn.textContent = 'Send Verification OTP';
-                    if (typeof login === "function") { login(); }
-                }
-            });
-        }
+                loginForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const usernameInput = loginForm.querySelector('input[placeholder="Username"]').value.trim();
+                    const passwordInput = loginForm.querySelector('input[placeholder="Password"]').value.trim();
 
-        // 3. LOGIN CONTROLLER (WITH 6-DIGIT EMAIL OTP)
-        if (loginForm) {
-            let loginOtpInput = document.createElement('input');
-            loginOtpInput.type = 'text';
-            loginOtpInput.placeholder = 'Enter 6-Digit Login OTP';
-            loginOtpInput.maxLength = 6;
-            loginOtpInput.style.display = 'none';
-            loginOtpInput.style.border = '2px solid #eba345';
-            loginOtpInput.style.fontWeight = 'bold';
-            loginOtpInput.style.letterSpacing = '3px';
-            loginOtpInput.style.textAlign = 'center';
+                    if (!loginOtpSent) {
+                        const synced = await CloudDB.syncAll();
+                        const matchedUser = (synced.users || []).find(
+                            u => u && u.password === passwordInput && (
+                                (u.username && u.username.toLowerCase() === usernameInput.toLowerCase()) ||
+                                (u.email && u.email.toLowerCase() === usernameInput.toLowerCase())
+                            )
+                        );
 
-            const loginSubmitBtn = loginForm.querySelector('button[type="submit"]');
-            loginSubmitBtn.textContent = 'Send Login OTP';
-            loginForm.insertBefore(loginOtpInput, loginSubmitBtn);
+                        if (!matchedUser) {
+                            alert("Invalid Username/Email or Password.");
+                            return;
+                        }
 
-            let loginOtpSent = false;
-            let pendingMatchedUser = null;
+                        if (!matchedUser.email) {
+                            alert("No email linked to this account.");
+                            return;
+                        }
 
-            loginForm.addEventListener('submit', async function (e) {
-                e.preventDefault();
-                const usernameInput = loginForm.querySelector('input[placeholder="Username"]').value.trim();
-                const passwordInput = loginForm.querySelector('input[placeholder="Password"]').value.trim();
+                        try {
+                            loginSubmitBtn.disabled = true;
+                            loginSubmitBtn.textContent = 'Sending OTP...';
+                            await CloudDB.sendEmailOTP(matchedUser.email, matchedUser.username);
+                            pendingMatchedUser = matchedUser;
+                            loginOtpSent = true;
+                            loginOtpInput.style.display = 'block';
+                            loginSubmitBtn.textContent = 'Verify OTP & Login';
+                            alert(`6-Digit Login OTP sent to ${matchedUser.email}!`);
+                        } catch (err) {
+                            alert(err.message);
+                            loginSubmitBtn.textContent = 'Send Login OTP';
+                        } finally {
+                            loginSubmitBtn.disabled = false;
+                        }
+                    } else {
+                        const enteredOtp = loginOtpInput.value.trim();
+                        if (enteredOtp.length < 6) {
+                            alert("Please enter the 6-digit OTP.");
+                            return;
+                        }
 
-                if (!loginOtpSent) {
-                    const synced = await CloudDB.syncAll();
-                    const matchedUser = (synced.users || []).find(
-                        u => u && u.password === passwordInput && (
-                            (u.username && u.username.toLowerCase() === usernameInput.toLowerCase()) ||
-                            (u.email && u.email.toLowerCase() === usernameInput.toLowerCase())
-                        )
-                    );
-
-                    if (!matchedUser) {
-                        alert("Invalid Username/Email or Password.");
-                        return;
-                    }
-
-                    if (!matchedUser.email) {
-                        alert("No email linked to this account.");
-                        return;
-                    }
-
-                    try {
                         loginSubmitBtn.disabled = true;
-                        loginSubmitBtn.textContent = 'Sending OTP...';
-                        await CloudDB.sendEmailOTP(matchedUser.email, matchedUser.username);
-                        pendingMatchedUser = matchedUser;
-                        loginOtpSent = true;
-                        loginOtpInput.style.display = 'block';
-                        loginSubmitBtn.textContent = 'Verify OTP & Login';
-                        alert(`6-Digit Login OTP sent to ${matchedUser.email}!`);
-                    } catch (err) {
-                        alert(err.message);
-                        loginSubmitBtn.textContent = 'Send Login OTP';
-                    } finally {
+                        const isValid = await CloudDB.verifyEmailOTP(pendingMatchedUser.email, enteredOtp);
                         loginSubmitBtn.disabled = false;
+
+                        if (!isValid) {
+                            alert("Incorrect or expired OTP!");
+                            return;
+                        }
+
+                        localStorage.setItem('activeUserSession', pendingMatchedUser.username);
+                        const updatedDevices = await CloudDB.loginDevice(pendingMatchedUser.username);
+                        await CloudDB.syncAll(pendingMatchedUser.username);
+
+                        alert("Login Successful! Welcome back.");
+                        loginForm.reset();
+                        loginOtpSent = false;
+                        loginOtpInput.style.display = 'none';
+                        loginSubmitBtn.textContent = 'Send Login OTP';
+                        displayDashboard(pendingMatchedUser.username, updatedDevices);
+                        renderOrderHistory();
+
                     }
-                } else {
-                    const enteredOtp = loginOtpInput.value.trim();
-                    if (enteredOtp.length < 6) {
-                        alert("Please enter the 6-digit OTP.");
-                        return;
-                    }
+                });
+            }
 
-                    loginSubmitBtn.disabled = true;
-                    const isValid = await CloudDB.verifyEmailOTP(pendingMatchedUser.email, enteredOtp);
-                    loginSubmitBtn.disabled = false;
+            // 4. PROFILE DASHBOARD (Shows Active Devices Logged In)
+            function displayDashboard(username, devicesList = []) {
+                if (!formContainer) return;
 
-                    if (!isValid) {
-                        alert("Incorrect or expired OTP!");
-                        return;
-                    }
+                const centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+                const personalOrders = centralOrders.filter(
+                    order => order.customer && order.customer.accountUser && order.customer.accountUser.toLowerCase() === username.toLowerCase()
+                );
 
-                    localStorage.setItem('activeUserSession', pendingMatchedUser.username);
-                    const updatedDevices = await CloudDB.loginDevice(pendingMatchedUser.username);
-                    await CloudDB.syncAll(pendingMatchedUser.username);
+                const deviceCount = Math.max(1, devicesList.length);
+                const devicesHtml = devicesList.map(d =>
+                    `<li style="margin: 3px 0;">${d.deviceName} ${d.deviceId === deviceId ? '<strong style="color:#051532;">(This Device)</strong>' : ''}</li>`
+                ).join('');
 
-                    alert("Login Successful! Welcome back.");
-                    loginForm.reset();
-                    loginOtpSent = false;
-                    loginOtpInput.style.display = 'none';
-                    loginSubmitBtn.textContent = 'Send Login OTP';
-                    displayDashboard(pendingMatchedUser.username, updatedDevices);
-                    renderOrderHistory();
+                formContainer.style.height = "auto";
+                formContainer.style.minHeight = "380px";
+                formContainer.style.padding = "25px 20px";
 
-                }
-            });
-        }
-
-        // 4. PROFILE DASHBOARD (Shows Active Devices Logged In)
-        function displayDashboard(username, devicesList = []) {
-            if (!formContainer) return;
-
-            const centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            const personalOrders = centralOrders.filter(
-                order => order.customer && order.customer.accountUser && order.customer.accountUser.toLowerCase() === username.toLowerCase()
-            );
-
-            const deviceCount = Math.max(1, devicesList.length);
-            const devicesHtml = devicesList.map(d =>
-                `<li style="margin: 3px 0;">${d.deviceName} ${d.deviceId === deviceId ? '<strong style="color:#051532;">(This Device)</strong>' : ''}</li>`
-            ).join('');
-
-            formContainer.style.height = "auto";
-            formContainer.style.minHeight = "380px";
-            formContainer.style.padding = "25px 20px";
-
-            formContainer.innerHTML = `
+                formContainer.innerHTML = `
         <div style="display: flex; flex-direction: column; align-items: center; width: 100%; font-family: sans-serif;">
             <i class="fa fa-user-circle" style="font-size: 50px; color: #051532; margin-bottom: 10px;"></i>
             <h3 style="color: #051532; margin: 0; font-size: 14px;">Assalamu Alaikum,</h3>
@@ -685,121 +859,126 @@
             <button id="logoutBtn" style="width: 100%; background-color: #051532; color: white; border: none; padding: 12px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px;">Logout</button>
         </div>`;
 
-            const logoutOthersBtn = document.getElementById('logoutOthersBtn');
-            if (logoutOthersBtn) {
-                logoutOthersBtn.addEventListener('click', async function () {
-                    const remaining = await CloudDB.logoutDevice(username, true);
-                    alert("All other devices have been logged out.");
-                    displayDashboard(username, remaining);
+                const logoutOthersBtn = document.getElementById('logoutOthersBtn');
+                if (logoutOthersBtn) {
+                    logoutOthersBtn.addEventListener('click', async function () {
+                        const remaining = await CloudDB.logoutDevice(username, true);
+                        alert("All other devices have been logged out.");
+                        displayDashboard(username, remaining);
+                    });
+                }
+
+                document.getElementById('logoutBtn').addEventListener('click', async function () {
+                    if (confirm("Are you sure you want to log out?")) {
+                        await CloudDB.logoutDevice(username, false);
+                        localStorage.removeItem('activeUserSession');
+                        window.location.reload();
+                    }
                 });
             }
 
-            document.getElementById('logoutBtn').addEventListener('click', async function () {
-                if (confirm("Are you sure you want to log out?")) {
-                    await CloudDB.logoutDevice(username, false);
-                    localStorage.removeItem('activeUserSession');
-                    window.location.reload();
-                }
-            });
-        }
 
+            // 4. LOWER CHRONOLOGICAL TIMELINE INVOICES (WITH RED CANCEL OVERRIDE)
+            async function renderOrderHistory() {
+                const container = document.getElementById('orderHistoryContainer');
+                if (!container) return;
 
-        // 4. LOWER CHRONOLOGICAL TIMELINE INVOICES (WITH RED CANCEL OVERRIDE)
-        async function renderOrderHistory() {
-            const container = document.getElementById('orderHistoryContainer');
-            if (!container) return;
-
-            const currentSessionUser = localStorage.getItem('activeUserSession');
-            if (!currentSessionUser) {
-                container.innerHTML = `
+                const currentSessionUser = localStorage.getItem('activeUserSession');
+                if (!currentSessionUser) {
+                    container.innerHTML = `
                 <div style="padding: 50px 20px; text-align: center; border: 2px dashed #eee; border-radius: 8px; background: #fafafa; font-family: sans-serif;">
                     <i class="fa fa-lock" style="font-size: 40px; color: #051532; margin-bottom: 15px; display: block;"></i>
                     <h3 style="color: #051532; margin: 0 0 5px 0; font-size: 18px;">Login Required</h3>
                     <p style="color: #777; margin: 0; font-size: 14px;">Please sign in above to view your order logs history sheet tracker.</p>
                 </div>`;
-                return;
-            }
+                    return;
+                }
 
-            container.innerHTML = `<p style="text-align:center; color:#777; padding:30px;">Loading your synced orders...</p>`;
+                container.innerHTML = `<p style="text-align:center; color:#777; padding:30px;">Loading your synced orders...</p>`;
 
-            try {
-                const res = await fetch(`${window.FIREBASE_DB_URL}/storeData/orders.json`);
-                const rawOrders = await res.json();
-                const allOrders = rawOrders ? Object.values(rawOrders) : [];
-                localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(allOrders));
+                try {
+                    const res = await fetch(`${window.FIREBASE_DB_URL}/storeData/orders.json`);
+                    const rawOrders = await res.json();
+                    const allOrders = rawOrders ? Object.values(rawOrders) : [];
+                    localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(allOrders));
 
-                const userLower = currentSessionUser.trim().toLowerCase();
-                const userOrders = allOrders
-                    .filter(order => {
-                        if (!order || !order.customer) return false;
-                        const acct = (order.customer.accountUser || '').trim().toLowerCase();
-                        const mail = (order.customer.email || '').trim().toLowerCase();
-                        return acct === userLower || mail === userLower;
-                    })
-                    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    const userLower = currentSessionUser.trim().toLowerCase();
+                    const userOrders = allOrders
+                        .filter(order => {
+                            if (!order || !order.customer) return false;
+                            const acct = (order.customer.accountUser || '').trim().toLowerCase();
+                            const mail = (order.customer.email || '').trim().toLowerCase();
+                            return acct === userLower || mail === userLower;
+                        })
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-                if (userOrders.length === 0) {
-                    container.innerHTML = `
+                    if (userOrders.length === 0) {
+                        container.innerHTML = `
                     <div style="padding: 50px 20px; text-align: center; border: 2px dashed #eee; border-radius: 8px; background: #fafafa; font-family: sans-serif;">
                         <i class="fa fa-shopping-bag" style="font-size: 40px; color: #ccc; margin-bottom: 15px; display: block;"></i>
                         <h3 style="color: #051532; margin: 0 0 10px 0; font-size: 18px;">No Orders Placed Yet</h3>
                         <a href="PRODUCTS.html" style="background-color: #eba345; color: #051532; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 13px; display: inline-block;">Go Shopping</a>
                     </div>`;
-                    return;
-                }
+                        return;
+                    }
 
-                let historyHtml = '';
-                userOrders.forEach((order) => {
-                    let orderStatus = order.status || 'Placed';
-                    const statusLower = orderStatus.toLowerCase();
-                    const isCancelled = statusLower.includes('cancelled');
-                    const isDelivered = statusLower === 'delivered';
-                    const hasReturnReq = Boolean(order.returnRefId);
-                    const currentReturnStatus = order.returnStatus || 'Pending Review';
+                    let historyHtml = '';
+                    userOrders.forEach((order) => {
+                        let orderStatus = order.status || 'Placed';
+                        const statusLower = orderStatus.toLowerCase();
+                        const isCancelled = statusLower.includes('cancelled');
+                        const isDelivered = statusLower === 'delivered';
+                        const hasReturnReq = Boolean(order.returnRefId);
+                        const currentReturnStatus = order.returnStatus || 'Pending Review';
 
-                    // Show Admin's Return/Exchange status in top pill badge when requested
-                    const displayTopBadgeStatus = hasReturnReq
-                        ? `${order.returnType}: ${currentReturnStatus}`
-                        : orderStatus;
+                        // Show Admin's Return/Exchange status in top pill badge when requested
+                        const displayTopBadgeStatus = hasReturnReq
+                            ? `${order.returnType}: ${currentReturnStatus}`
+                            : orderStatus;
 
-                    const isShippedOrBeyond =
-                        statusLower === 'shipped' ||
-                        statusLower === 'processing' ||
-                        statusLower === 'out for delivery' ||
-                        statusLower === 'in transit' ||
-                        isDelivered;
+                        const isShippedOrBeyond =
+                            statusLower === 'shipped' ||
+                            statusLower === 'processing' ||
+                            statusLower === 'out for delivery' ||
+                            statusLower === 'in transit' ||
+                            isDelivered;
 
-                    const isPrepaid =
-                        (order.paymentMethod || '').toLowerCase().includes('upi') ||
-                        (order.paymentMethod || '').toLowerCase().includes('online') ||
-                        (order.paymentMethod || '').toLowerCase().includes('prepaid');
+                        const isPrepaid =
+                            (order.paymentMethod || '').toLowerCase().includes('upi') ||
+                            (order.paymentMethod || '').toLowerCase().includes('online') ||
+                            (order.paymentMethod || '').toLowerCase().includes('prepaid');
 
-                    const isAppOrder = (order.source || '').toLowerCase().includes('app');
-                    const sourceBadge = isAppOrder
-                        ? `<span style="background:#051532; color:#eba345; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold; margin-left:6px;">📱 App</span>`
-                        : `<span style="background:#eef2ff; color:#051532; border:1px solid #cbd5e1; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold; margin-left:6px;">🌐 Website</span>`;
+                        const isAppOrder = (order.source || '').toLowerCase().includes('app');
+                        const sourceBadge = isAppOrder
+                            ? `<span style="background:#051532; color:#eba345; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold; margin-left:6px;">📱 App</span>`
+                            : `<span style="background:#eef2ff; color:#051532; border:1px solid #cbd5e1; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold; margin-left:6px;">🌐 Website</span>`;
 
-                    // Reference No. right below #MJD-OrderID
-                    const refNumberHtml = hasReturnReq
-                        ? `<span style="display:block; margin-top:4px; font-family:monospace; font-size:11px; font-weight:bold; color:#c5221f; background:#fdfaf4; border:1px dashed #eba345; padding:2px 6px; border-radius:4px;">Ref No: #${order.returnRefId}</span>`
-                        : '';
+                        // Reference No. right below #MJD-OrderID
+                        const refNumberHtml = hasReturnReq
+                            ? `<span style="display:block; margin-top:4px; font-family:monospace; font-size:11px; font-weight:bold; color:#c5221f; background:#fdfaf4; border:1px dashed #eba345; padding:2px 6px; border-radius:4px;">Ref No: #${order.returnRefId}</span>`
+                            : '';
 
-                    let actionButtonHtml = '';
-                    if (!isCancelled) {
-                        if (statusLower === 'placed') {
-                            actionButtonHtml = `<button onclick="cancelUserOrder('${order.orderId}')" style="background-color: #c5221f; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer;">Cancel Order</button>`;
-                        } else if (isDelivered) {
-                            if (hasReturnReq) {
-                                actionButtonHtml = `<span style="background:#eef2ff; color:#051532; border:1px solid #051532; padding:8px 14px; font-size:12px; font-weight:bold; border-radius:4px;">🔄 ${order.returnType} Status: ${currentReturnStatus}</span>`;
-                            } else {
-                                actionButtonHtml = `<button onclick="returnExchangeOrder('${order.orderId}')" style="background-color: #051532; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer;">Return / Exchange</button>`;
+                        let actionButtonHtml = '';
+                        if (!isCancelled) {
+                            if (statusLower === 'placed') {
+                                actionButtonHtml = `<button onclick="cancelUserOrder('${order.orderId}')" style="background-color: #c5221f; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer;">Cancel Order</button>`;
+                            } else if (isDelivered) {
+                                if (hasReturnReq) {
+                                    actionButtonHtml = `<span style="background:#eef2ff; color:#051532; border:1px solid #051532; padding:8px 14px; font-size:12px; font-weight:bold; border-radius:4px;">🔄 ${order.returnType} Status: ${currentReturnStatus}</span>`;
+                                } else {
+                                    actionButtonHtml = `<button onclick="returnExchangeOrder('${order.orderId}')" style="background-color: #051532; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer;">Return / Exchange</button>`;
+                                }
+                                // Add Rate & Review button for all Delivered orders
+                                actionButtonHtml += `
+                            <button onclick="openWebReviewModal('${order.orderId}')" style="background-color: #fdfaf4; color: #051532; border: 1.5px solid #eba345; padding: 9px 16px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-left: 8px;">
+                                ⭐ Rate &amp; Review
+                            </button>`;
+                            } else if (isShippedOrBeyond) {
+                                actionButtonHtml = `<span style="background: #eef2ff; color: #051532; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 4px;"><i class="fa fa-lock"></i> Product is shipped and now it cannot cancel</span>`;
                             }
-                        } else if (isShippedOrBeyond) {
-                            actionButtonHtml = `<span style="background: #eef2ff; color: #051532; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 4px;"><i class="fa fa-lock"></i> Product is shipped and now it cannot cancel</span>`;
-                        }
 
-                        if (isPrepaid || isShippedOrBeyond) {
-                            actionButtonHtml += `
+                            if (isPrepaid || isShippedOrBeyond) {
+                                actionButtonHtml += `
                             <button class="print-receipt-btn" onclick="triggerReceiptPrint(this)"
                                     data-order-id="${order.orderId}"
                                     data-date="${order.date || 'N/A'}"
@@ -808,51 +987,51 @@
                                     style="background: #eba345; color: #051532; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; text-transform: uppercase;">
                                 <i class="fa fa-print"></i> Print Receipt
                             </button>`;
+                            }
                         }
-                    }
-                    let estimatedDeliveryDate = order.deliveryDate || "Within 7–15 Days";
+                        let estimatedDeliveryDate = order.deliveryDate || "Within 7–15 Days";
 
-                    let statesArray = ["Placed", "Shipped", "Processing", "Out for Delivery", "Delivered"];
-                    let activeIndex = statesArray.findIndex(s => s.toLowerCase() === statusLower);
+                        let statesArray = ["Placed", "Shipped", "Processing", "Out for Delivery", "Delivered"];
+                        let activeIndex = statesArray.findIndex(s => s.toLowerCase() === statusLower);
 
-                    if (isCancelled) {
-                        statesArray = ["Placed", "Shipped", "Processing", "Out for Delivery", "Cancelled"];
-                        activeIndex = 4;
-                    } else if (hasReturnReq) {
-                        const isRet = (order.returnType || '').toLowerCase() === 'return';
-                        statesArray = isRet
-                            ? ["Pending Review", "Approved - Pickup Scheduled", "Refunding - Refund Initiated", "Refund Completed"]
-                            : ["Pending Review", "Approved - Pickup Scheduled", "Exchanging - Replacement Dispatched", "Exchange Completed"];
-                        activeIndex = statesArray.findIndex(s => s.toLowerCase() === currentReturnStatus.toLowerCase());
+                        if (isCancelled) {
+                            statesArray = ["Placed", "Shipped", "Processing", "Out for Delivery", "Cancelled"];
+                            activeIndex = 4;
+                        } else if (hasReturnReq) {
+                            const isRet = (order.returnType || '').toLowerCase() === 'return';
+                            statesArray = isRet
+                                ? ["Pending Review", "Approved - Pickup Scheduled", "Refunding - Refund Initiated", "Refund Completed"]
+                                : ["Pending Review", "Approved - Pickup Scheduled", "Exchanging - Replacement Dispatched", "Exchange Completed"];
+                            activeIndex = statesArray.findIndex(s => s.toLowerCase() === currentReturnStatus.toLowerCase());
+                            if (activeIndex === -1) activeIndex = 0;
+                        }
+
                         if (activeIndex === -1) activeIndex = 0;
-                    }
 
-                    if (activeIndex === -1) activeIndex = 0;
+                        let fillWidth = isCancelled ? 100 : (activeIndex / (statesArray.length - 1)) * 100;
+                        let themeLineColor = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : '#eba345';
 
-                    let fillWidth = isCancelled ? 100 : (activeIndex / (statesArray.length - 1)) * 100;
-                    let themeLineColor = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : '#eba345';
+                        let badgeBg = '#fff3cd'; let badgeColor = '#b06000';
+                        if (isDelivered && !hasReturnReq) { badgeBg = '#e6f4ea'; badgeColor = '#137333'; }
+                        if (currentReturnStatus === 'Refund Completed' || currentReturnStatus === 'Exchange Completed') { badgeBg = '#e6f4ea'; badgeColor = '#137333'; }
+                        if (isCancelled || currentReturnStatus === 'Rejected') { badgeBg = '#fce8e6'; badgeColor = '#c5221f'; }
 
-                    let badgeBg = '#fff3cd'; let badgeColor = '#b06000';
-                    if (isDelivered && !hasReturnReq) { badgeBg = '#e6f4ea'; badgeColor = '#137333'; }
-                    if (currentReturnStatus === 'Refund Completed' || currentReturnStatus === 'Exchange Completed') { badgeBg = '#e6f4ea'; badgeColor = '#137333'; }
-                    if (isCancelled || currentReturnStatus === 'Rejected') { badgeBg = '#fce8e6'; badgeColor = '#c5221f'; }
+                        let timelineStepsHtml = '';
+                        statesArray.forEach((stateName, index) => {
+                            let circleBg = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : (index <= activeIndex ? '#eba345' : '#e0e0e0');
+                            let textColor = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : (index <= activeIndex ? '#051532' : '#999');
+                            let shadowStyle = (!isCancelled && index === activeIndex) ? 'box-shadow: 0 0 0 4px rgba(235, 163, 69, 0.25);' : '';
 
-                    let timelineStepsHtml = '';
-                    statesArray.forEach((stateName, index) => {
-                        let circleBg = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : (index <= activeIndex ? '#eba345' : '#e0e0e0');
-                        let textColor = (isCancelled || currentReturnStatus === 'Rejected') ? '#c5221f' : (index <= activeIndex ? '#051532' : '#999');
-                        let shadowStyle = (!isCancelled && index === activeIndex) ? 'box-shadow: 0 0 0 4px rgba(235, 163, 69, 0.25);' : '';
-
-                        timelineStepsHtml += `
+                            timelineStepsHtml += `
                         <div style="flex: 1; text-align: center; position: relative; z-index: 2;">
                             <div style="width: 12px; height: 12px; background-color: ${circleBg}; border-radius: 50%; margin: 0 auto 6px auto; ${shadowStyle}"></div>
                             <span style="font-size: 8px; font-weight: bold; color: ${textColor}; display: block; text-transform: uppercase; line-height: 1.2;">${stateName}</span>
                         </div>`;
-                    });
+                        });
 
-                    const safeTotal = parseFloat(order.totalPaid || order.totalAmount || 0).toFixed(2);
+                        const safeTotal = parseFloat(order.totalPaid || order.totalAmount || 0).toFixed(2);
 
-                    historyHtml += `
+                        historyHtml += `
                     <div style="border: 1px solid #eee; border-radius: 8px; margin-bottom: 25px; background: #fff; text-align: left; font-family: sans-serif; overflow: hidden;">
                         <div style="background-color: #fcfcfc; padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
                             <div>
@@ -880,356 +1059,356 @@
                             </div>
                         </div>
                     </div>`;
+                    });
+
+                    container.innerHTML = historyHtml;
+                } catch (err) {
+                    container.innerHTML = `<p style="color:#c5221f; padding:20px;">Error loading orders: ${err.message}</p>`;
+                }
+            }
+
+            renderOrderHistory();
+        });
+
+    </script>
+
+    <script>
+
+
+        // Action Handler for Cancel Button
+        window.cancelUserOrder = async function (orderId) {
+            if (confirm("Are you sure you want to cancel this order? This action cannot be undone.")) {
+                let centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+                const activeUser = localStorage.getItem('activeUserSession') || 'Customer';
+
+                centralOrders = centralOrders.map(order => {
+                    if (String(order.orderId) === String(orderId)) {
+                        order.status = 'Cancelled';
+                    }
+                    return order;
                 });
 
-                container.innerHTML = historyHtml;
-            } catch (err) {
-                container.innerHTML = `<p style="color:#c5221f; padding:20px;">Error loading orders: ${err.message}</p>`;
-            }
-        }
+                localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrders));
 
-        renderOrderHistory();
-    });
-
-</script>
-
-<script>
-
-
-    // Action Handler for Cancel Button
-    window.cancelUserOrder = async function (orderId) {
-        if (confirm("Are you sure you want to cancel this order? This action cannot be undone.")) {
-            let centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            const activeUser = localStorage.getItem('activeUserSession') || 'Customer';
-
-            centralOrders = centralOrders.map(order => {
-                if (String(order.orderId) === String(orderId)) {
-                    order.status = 'Cancelled';
+                // Push cancellation to Firebase cloud so admin.html & all devices see it immediately
+                try {
+                    if (window.CloudDB && typeof CloudDB.updateOrder === 'function') {
+                        await CloudDB.updateOrder(orderId, {
+                            status: 'Cancelled',
+                            cancelledAt: new Date().toLocaleString('en-IN')
+                        }, activeUser);
+                    }
+                } catch (err) {
+                    console.error('Firebase cancel sync error:', err);
                 }
-                return order;
-            });
 
-            localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrders));
+                alert("❌ Your order has been successfully cancelled. Refund will be processed.");
+                window.location.reload();
+            }
+        };
 
-            // Push cancellation to Firebase cloud so admin.html & all devices see it immediately
+        // Action Handler for Return / Exchange Button
+        window.returnExchangeOrder = async function (orderId) {
+            let selection = prompt("Type 'RETURN' to claim store refund credit, or type 'EXCHANGE' to change product sizes:");
+            if (!selection) return;
+            selection = selection.toUpperCase().trim();
+
+            if (selection === "RETURN" || selection === "EXCHANGE") {
+                let centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+                const activeUser = localStorage.getItem('activeUserSession') || 'Customer';
+                const newStatus = selection === "EXCHANGE" ? 'Exchange Requested' : 'Return Requested';
+
+                centralOrders = centralOrders.map(order => {
+                    if (String(order.orderId) === String(orderId)) {
+                        order.status = newStatus;
+                    }
+                    return order;
+                });
+
+                localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrders));
+
+                // Push Return/Exchange request to Firebase cloud so admin.html & all devices see it immediately
+                try {
+                    if (window.CloudDB && typeof CloudDB.updateOrder === 'function') {
+                        await CloudDB.updateOrder(orderId, {
+                            status: newStatus,
+                            requestType: selection,
+                            requestDate: new Date().toLocaleString('en-IN')
+                        }, activeUser);
+                    }
+                } catch (err) {
+                    console.error('Firebase return/exchange sync error:', err);
+                }
+
+                alert(`📨 Success! Your ${selection} request has been submitted. Our team will collect the package.`);
+                window.location.reload();
+            } else {
+                alert("Invalid input parameters. Please type exactly 'RETURN' or 'EXCHANGE'.");
+            }
+        };
+
+    </script>
+
+
+    <script>
+
+        // ============================================================
+        // RETURN & EXCHANGE REQUEST SYSTEM (SYNCED WITH ADMIN PANEL)
+        // ============================================================
+
+        let activeReturnOrderId = null;
+        let selectedReqType = 'Return';
+
+        const RETURN_REASONS = [
+            "Received damaged / torn / broken item",
+            "Wrong product delivered",
+            "Product quality not as expected",
+            "Item or accessory missing from package",
+            "Ordered by mistake / no longer needed"
+        ];
+
+        const EXCHANGE_REASONS = [
+            "Size / fitting issue (need different size)",
+            "Want a different color / style / fragrance",
+            "Received defective piece (need replacement)",
+            "Wrong item sent (exchange for original item)"
+        ];
+
+        window.returnExchangeOrder = function (orderId) {
+            activeReturnOrderId = orderId;
+            document.getElementById('retModalOrderLabel').textContent = `Order ID: #MJD-${orderId}`;
+            document.getElementById('retProblemInput').value = '';
+            document.getElementById('retConfirmationBox').style.display = 'none';
+            document.getElementById('submitReturnBtn').style.display = 'block';
+            selectRequestType('Return');
+            document.getElementById('returnExchangeModal').style.display = 'flex';
+        };
+
+        window.closeReturnModal = function () {
+            document.getElementById('returnExchangeModal').style.display = 'none';
+            renderOrderHistory();
+        };
+
+        window.selectRequestType = function (type) {
+            selectedReqType = type;
+            const btnRet = document.getElementById('btnTypeReturn');
+            const btnExc = document.getElementById('btnTypeExchange');
+            const label = document.getElementById('retReasonLabel');
+            const select = document.getElementById('retReasonSelect');
+
+            if (type === 'Return') {
+                btnRet.style.background = '#051532'; btnRet.style.color = '#fff'; btnRet.style.borderColor = '#051532';
+                btnExc.style.background = '#fff'; btnExc.style.color = '#051532'; btnExc.style.borderColor = '#cbd5e1';
+                label.textContent = '2. WHY ARE YOU RETURNING THIS PRODUCT?';
+                select.innerHTML = RETURN_REASONS.map(r => `<option value="${r}">${r}</option>`).join('');
+            } else {
+                btnExc.style.background = '#051532'; btnExc.style.color = '#fff'; btnExc.style.borderColor = '#051532';
+                btnRet.style.background = '#fff'; btnRet.style.color = '#051532'; btnRet.style.borderColor = '#cbd5e1';
+                label.textContent = '2. WHAT IS THE REASON FOR EXCHANGING?';
+                select.innerHTML = EXCHANGE_REASONS.map(r => `<option value="${r}">${r}</option>`).join('');
+            }
+        };
+
+        window.submitReturnExchangeRequest = async function () {
+            const reason = document.getElementById('retReasonSelect').value;
+            const problem = document.getElementById('retProblemInput').value.trim();
+            const currentUser = localStorage.getItem('activeUserSession') || 'Customer';
+
+            if (!problem) {
+                alert("Please describe the actual problem before submitting.");
+                return;
+            }
+
+            const btn = document.getElementById('submitReturnBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting Request...';
+
             try {
-                if (window.CloudDB && typeof CloudDB.updateOrder === 'function') {
-                    await CloudDB.updateOrder(orderId, {
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app';
+                const cleanOrderId = String(activeReturnOrderId).replace(/^#?MJD-/i, '').trim();
+
+                // Find exact order key and object from Firebase
+                const ordersRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
+                const allOrders = await ordersRes.json();
+                let targetOrderKey = cleanOrderId;
+                let targetOrder = {};
+
+                if (allOrders) {
+                    const found = Object.entries(allOrders).find(
+                        ([k, v]) => String(k).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(v?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (found) {
+                        targetOrderKey = found[0];
+                        targetOrder = found[1];
+                    }
+                }
+
+                const prefix = selectedReqType === 'Return' ? 'RET' : 'EXC';
+                const refId = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
+
+                const requestPayload = {
+                    refId,
+                    orderId: cleanOrderId,
+                    type: selectedReqType,
+                    reason,
+                    problem,
+                    customerUser: currentUser,
+                    customerName: targetOrder.customer?.name || currentUser,
+                    itemsSummary: targetOrder.itemsDescription || 'Order Items',
+                    amount: targetOrder.totalPaid || targetOrder.totalAmount || 0,
+                    status: 'Pending Review',
+                    source: 'Website',
+                    date: new Date().toLocaleString('en-IN'),
+                    timestamp: Date.now()
+                };
+
+                // 1. Save Return/Exchange Request in Firebase
+                const reqRes = await fetch(`${dbBaseUrl}/storeData/returnRequests/${refId}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestPayload)
+                });
+                if (!reqRes.ok) throw new Error(`Firebase error saving request (${reqRes.status})`);
+
+                // 2. Link Reference ID & Status onto the exact Order record so status pill & timeline appear!
+                const ordRes = await fetch(`${dbBaseUrl}/storeData/orders/${targetOrderKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        returnRefId: refId,
+                        returnType: selectedReqType,
+                        returnStatus: 'Pending Review'
+                    })
+                });
+                if (!ordRes.ok) throw new Error(`Firebase error updating order (${ordRes.status})`);
+
+                if (window.CloudDB) {
+                    await CloudDB.logActivity(currentUser, `Requested ${selectedReqType}`, `Ref #${refId} for Order #${cleanOrderId}`);
+                }
+
+                btn.style.display = 'none';
+                document.getElementById('retRefNumberText').textContent = `Reference No: #${refId}`;
+                document.getElementById('retConfirmationBox').style.display = 'block';
+            } catch (err) {
+                alert("Error submitting request: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit Request & Get Reference No.';
+            }
+        };
+
+        // Customer Order Cancellation (Updates Firebase + Sends "Cancelled as per your request" Email)
+
+        window.cancelUserOrder = async function (orderId) {
+            if (!confirm(`Are you sure you want to cancel Order #MJD-${orderId}?`)) return;
+
+            try {
+                const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+                const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
+
+                // 1. Find the exact order in Firebase
+                const [ordersRes, usersRes] = await Promise.all([
+                    fetch(`${dbBaseUrl}/storeData/orders.json`),
+                    fetch(`${dbBaseUrl}/storeData/users.json`)
+                ]);
+                const allOrders = await ordersRes.json();
+                const allUsers = await usersRes.json();
+
+                let targetKey = cleanOrderId;
+                let targetOrder = { orderId: cleanOrderId };
+
+                if (allOrders) {
+                    const foundEntry = Object.entries(allOrders).find(
+                        ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
+                            String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
+                    );
+                    if (foundEntry) {
+                        targetKey = foundEntry[0];
+                        targetOrder = foundEntry[1];
+                    }
+                }
+
+                // 2. Mark order as Cancelled in Firebase
+                const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
                         status: 'Cancelled',
-                        cancelledAt: new Date().toLocaleString('en-IN')
-                    }, activeUser);
+                        updatedAt: new Date().toLocaleString('en-IN')
+                    })
+                });
+                if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+
+                // 3. Get customer's email & send "cancelled as per your request" email
+                const sessionUser = (localStorage.getItem('activeUserSession') || '').trim().toLowerCase();
+                let recipientEmail = targetOrder.customer?.email || '';
+                if (!recipientEmail && allUsers) {
+                    const matchedUser = Object.values(allUsers).find(
+                        (u) => (u.username || '').toLowerCase() === sessionUser ||
+                            (u.email || '').toLowerCase() === sessionUser
+                    );
+                    recipientEmail = matchedUser?.email || (sessionUser.includes('@') ? sessionUser : '');
                 }
+
+                if (recipientEmail && window.CloudDB && typeof CloudDB.sendOrderCancelledEmail === 'function') {
+                    await CloudDB.sendOrderCancelledEmail(targetOrder, recipientEmail, 'customer');
+                }
+
+                if (window.CloudDB) {
+                    await CloudDB.logActivity(sessionUser || 'Customer', 'Cancelled Order', `Order #${cleanOrderId} cancelled by Customer`);
+                }
+
+                alert(`Order #MJD-${cleanOrderId} has been cancelled as per your request.`);
+                if (typeof renderOrderHistory === 'function') renderOrderHistory();
             } catch (err) {
-                console.error('Firebase cancel sync error:', err);
+                alert('Error cancelling order: ' + err.message);
             }
-
-            alert("❌ Your order has been successfully cancelled. Refund will be processed.");
-            window.location.reload();
-        }
-    };
-
-    // Action Handler for Return / Exchange Button
-    window.returnExchangeOrder = async function (orderId) {
-        let selection = prompt("Type 'RETURN' to claim store refund credit, or type 'EXCHANGE' to change product sizes:");
-        if (!selection) return;
-        selection = selection.toUpperCase().trim();
-
-        if (selection === "RETURN" || selection === "EXCHANGE") {
-            let centralOrders = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-            const activeUser = localStorage.getItem('activeUserSession') || 'Customer';
-            const newStatus = selection === "EXCHANGE" ? 'Exchange Requested' : 'Return Requested';
-
-            centralOrders = centralOrders.map(order => {
-                if (String(order.orderId) === String(orderId)) {
-                    order.status = newStatus;
-                }
-                return order;
-            });
-
-            localStorage.setItem('storeOrdersDatabaseQueue', JSON.stringify(centralOrders));
-
-            // Push Return/Exchange request to Firebase cloud so admin.html & all devices see it immediately
-            try {
-                if (window.CloudDB && typeof CloudDB.updateOrder === 'function') {
-                    await CloudDB.updateOrder(orderId, {
-                        status: newStatus,
-                        requestType: selection,
-                        requestDate: new Date().toLocaleString('en-IN')
-                    }, activeUser);
-                }
-            } catch (err) {
-                console.error('Firebase return/exchange sync error:', err);
-            }
-
-            alert(`📨 Success! Your ${selection} request has been submitted. Our team will collect the package.`);
-            window.location.reload();
-        } else {
-            alert("Invalid input parameters. Please type exactly 'RETURN' or 'EXCHANGE'.");
-        }
-    };
-
-</script>
+        };
 
 
-<script>
+    </script>
 
-    // ============================================================
-    // RETURN & EXCHANGE REQUEST SYSTEM (SYNCED WITH ADMIN PANEL)
-    // ============================================================
+    <!-- PART 2: RECEIPT PRINT GENERATION CONTROLLER -->
+    <script>
+        function triggerReceiptPrint(buttonElement) {
+            // 1. Fetch metadata properties tied directly to the clicked card button instance
+            const id = buttonElement.getAttribute("data-order-id");
+            const date = buttonElement.getAttribute("data-date");
+            const total = buttonElement.getAttribute("data-total");
+            const address = buttonElement.getAttribute("data-address");
 
-    let activeReturnOrderId = null;
-    let selectedReqType = 'Return';
+            // Try to find the items list attached to this specific order from the master storage log
+            const activeUser = localStorage.getItem('activeUserSession') || "Guest";
+            const centralQueue = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+            const matchedOrder = centralQueue.find(o => String(o.orderId) === String(id)) || {};
+            const itemsArray = matchedOrder.items || [];
 
-    const RETURN_REASONS = [
-        "Received damaged / torn / broken item",
-        "Wrong product delivered",
-        "Product quality not as expected",
-        "Item or accessory missing from package",
-        "Ordered by mistake / no longer needed"
-    ];
-
-    const EXCHANGE_REASONS = [
-        "Size / fitting issue (need different size)",
-        "Want a different color / style / fragrance",
-        "Received defective piece (need replacement)",
-        "Wrong item sent (exchange for original item)"
-    ];
-
-    window.returnExchangeOrder = function (orderId) {
-        activeReturnOrderId = orderId;
-        document.getElementById('retModalOrderLabel').textContent = `Order ID: #MJD-${orderId}`;
-        document.getElementById('retProblemInput').value = '';
-        document.getElementById('retConfirmationBox').style.display = 'none';
-        document.getElementById('submitReturnBtn').style.display = 'block';
-        selectRequestType('Return');
-        document.getElementById('returnExchangeModal').style.display = 'flex';
-    };
-
-    window.closeReturnModal = function () {
-        document.getElementById('returnExchangeModal').style.display = 'none';
-        renderOrderHistory();
-    };
-
-    window.selectRequestType = function (type) {
-        selectedReqType = type;
-        const btnRet = document.getElementById('btnTypeReturn');
-        const btnExc = document.getElementById('btnTypeExchange');
-        const label = document.getElementById('retReasonLabel');
-        const select = document.getElementById('retReasonSelect');
-
-        if (type === 'Return') {
-            btnRet.style.background = '#051532'; btnRet.style.color = '#fff'; btnRet.style.borderColor = '#051532';
-            btnExc.style.background = '#fff'; btnExc.style.color = '#051532'; btnExc.style.borderColor = '#cbd5e1';
-            label.textContent = '2. WHY ARE YOU RETURNING THIS PRODUCT?';
-            select.innerHTML = RETURN_REASONS.map(r => `<option value="${r}">${r}</option>`).join('');
-        } else {
-            btnExc.style.background = '#051532'; btnExc.style.color = '#fff'; btnExc.style.borderColor = '#051532';
-            btnRet.style.background = '#fff'; btnRet.style.color = '#051532'; btnRet.style.borderColor = '#cbd5e1';
-            label.textContent = '2. WHAT IS THE REASON FOR EXCHANGING?';
-            select.innerHTML = EXCHANGE_REASONS.map(r => `<option value="${r}">${r}</option>`).join('');
-        }
-    };
-
-    window.submitReturnExchangeRequest = async function () {
-        const reason = document.getElementById('retReasonSelect').value;
-        const problem = document.getElementById('retProblemInput').value.trim();
-        const currentUser = localStorage.getItem('activeUserSession') || 'Customer';
-
-        if (!problem) {
-            alert("Please describe the actual problem before submitting.");
-            return;
-        }
-
-        const btn = document.getElementById('submitReturnBtn');
-        btn.disabled = true;
-        btn.textContent = 'Submitting Request...';
-
-        try {
-            const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app';
-            const cleanOrderId = String(activeReturnOrderId).replace(/^#?MJD-/i, '').trim();
-
-            // Find exact order key and object from Firebase
-            const ordersRes = await fetch(`${dbBaseUrl}/storeData/orders.json`);
-            const allOrders = await ordersRes.json();
-            let targetOrderKey = cleanOrderId;
-            let targetOrder = {};
-
-            if (allOrders) {
-                const found = Object.entries(allOrders).find(
-                    ([k, v]) => String(k).replace(/^#?MJD-/i, '') === cleanOrderId ||
-                        String(v?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
-                );
-                if (found) {
-                    targetOrderKey = found[0];
-                    targetOrder = found[1];
-                }
-            }
-
-            const prefix = selectedReqType === 'Return' ? 'RET' : 'EXC';
-            const refId = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
-
-            const requestPayload = {
-                refId,
-                orderId: cleanOrderId,
-                type: selectedReqType,
-                reason,
-                problem,
-                customerUser: currentUser,
-                customerName: targetOrder.customer?.name || currentUser,
-                itemsSummary: targetOrder.itemsDescription || 'Order Items',
-                amount: targetOrder.totalPaid || targetOrder.totalAmount || 0,
-                status: 'Pending Review',
-                source: 'Website',
-                date: new Date().toLocaleString('en-IN'),
-                timestamp: Date.now()
-            };
-
-            // 1. Save Return/Exchange Request in Firebase
-            const reqRes = await fetch(`${dbBaseUrl}/storeData/returnRequests/${refId}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestPayload)
-            });
-            if (!reqRes.ok) throw new Error(`Firebase error saving request (${reqRes.status})`);
-
-            // 2. Link Reference ID & Status onto the exact Order record so status pill & timeline appear!
-            const ordRes = await fetch(`${dbBaseUrl}/storeData/orders/${targetOrderKey}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    returnRefId: refId,
-                    returnType: selectedReqType,
-                    returnStatus: 'Pending Review'
-                })
-            });
-            if (!ordRes.ok) throw new Error(`Firebase error updating order (${ordRes.status})`);
-
-            if (window.CloudDB) {
-                await CloudDB.logActivity(currentUser, `Requested ${selectedReqType}`, `Ref #${refId} for Order #${cleanOrderId}`);
-            }
-
-            btn.style.display = 'none';
-            document.getElementById('retRefNumberText').textContent = `Reference No: #${refId}`;
-            document.getElementById('retConfirmationBox').style.display = 'block';
-        } catch (err) {
-            alert("Error submitting request: " + err.message);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Submit Request & Get Reference No.';
-        }
-    };
-
-    // Customer Order Cancellation (Updates Firebase + Sends "Cancelled as per your request" Email)
-
-    window.cancelUserOrder = async function (orderId) {
-        if (!confirm(`Are you sure you want to cancel Order #MJD-${orderId}?`)) return;
-
-        try {
-            const dbBaseUrl = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
-            const cleanOrderId = String(orderId).replace(/^#?MJD-/i, '').trim();
-
-            // 1. Find the exact order in Firebase
-            const [ordersRes, usersRes] = await Promise.all([
-                fetch(`${dbBaseUrl}/storeData/orders.json`),
-                fetch(`${dbBaseUrl}/storeData/users.json`)
-            ]);
-            const allOrders = await ordersRes.json();
-            const allUsers = await usersRes.json();
-
-            let targetKey = cleanOrderId;
-            let targetOrder = { orderId: cleanOrderId };
-
-            if (allOrders) {
-                const foundEntry = Object.entries(allOrders).find(
-                    ([key, val]) => String(key).replace(/^#?MJD-/i, '') === cleanOrderId ||
-                        String(val?.orderId || '').replace(/^#?MJD-/i, '') === cleanOrderId
-                );
-                if (foundEntry) {
-                    targetKey = foundEntry[0];
-                    targetOrder = foundEntry[1];
-                }
-            }
-
-            // 2. Mark order as Cancelled in Firebase
-            const res = await fetch(`${dbBaseUrl}/storeData/orders/${targetKey}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    status: 'Cancelled',
-                    updatedAt: new Date().toLocaleString('en-IN')
-                })
-            });
-            if (!res.ok) throw new Error(`Firebase error (${res.status})`);
-
-            // 3. Get customer's email & send "cancelled as per your request" email
-            const sessionUser = (localStorage.getItem('activeUserSession') || '').trim().toLowerCase();
-            let recipientEmail = targetOrder.customer?.email || '';
-            if (!recipientEmail && allUsers) {
-                const matchedUser = Object.values(allUsers).find(
-                    (u) => (u.username || '').toLowerCase() === sessionUser ||
-                        (u.email || '').toLowerCase() === sessionUser
-                );
-                recipientEmail = matchedUser?.email || (sessionUser.includes('@') ? sessionUser : '');
-            }
-
-            if (recipientEmail && window.CloudDB && typeof CloudDB.sendOrderCancelledEmail === 'function') {
-                await CloudDB.sendOrderCancelledEmail(targetOrder, recipientEmail, 'customer');
-            }
-
-            if (window.CloudDB) {
-                await CloudDB.logActivity(sessionUser || 'Customer', 'Cancelled Order', `Order #${cleanOrderId} cancelled by Customer`);
-            }
-
-            alert(`Order #MJD-${cleanOrderId} has been cancelled as per your request.`);
-            if (typeof renderOrderHistory === 'function') renderOrderHistory();
-        } catch (err) {
-            alert('Error cancelling order: ' + err.message);
-        }
-    };
-
-
-</script>
-
-<!-- PART 2: RECEIPT PRINT GENERATION CONTROLLER -->
-<script>
-    function triggerReceiptPrint(buttonElement) {
-        // 1. Fetch metadata properties tied directly to the clicked card button instance
-        const id = buttonElement.getAttribute("data-order-id");
-        const date = buttonElement.getAttribute("data-date");
-        const total = buttonElement.getAttribute("data-total");
-        const address = buttonElement.getAttribute("data-address");
-
-        // Try to find the items list attached to this specific order from the master storage log
-        const activeUser = localStorage.getItem('activeUserSession') || "Guest";
-        const centralQueue = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-        const matchedOrder = centralQueue.find(o => String(o.orderId) === String(id)) || {};
-        const itemsArray = matchedOrder.items || [];
-
-        // Generate table rows dynamically for each purchased product item inside the cart array
-        let itemsTableRowsHTML = "";
-        if (itemsArray.length > 0) {
-            itemsTableRowsHTML = itemsArray.map(item => `
+            // Generate table rows dynamically for each purchased product item inside the cart array
+            let itemsTableRowsHTML = "";
+            if (itemsArray.length > 0) {
+                itemsTableRowsHTML = itemsArray.map(item => `
             <tr>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px;">${item.name || item.title || 'Product Item'}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: center;">${item.quantity || 1}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: right;">₹${parseFloat(item.price || 0).toFixed(2)}</td>
             </tr>
         `).join('');
-        } else {
-            // Fallback row entry description line if explicit array mappings are missing from old caches
-            itemsTableRowsHTML = `
+            } else {
+                // Fallback row entry description line if explicit array mappings are missing from old caches
+                itemsTableRowsHTML = `
             <tr>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px;">${matchedOrder.itemsDescription || 'Standard Collection Purchase'}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: center;">1</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: right;">₹${parseFloat(total).toFixed(2)}</td>
             </tr>`;
-        }
+            }
 
-        // 2. Open a hidden temporary browser context print pipeline window
-        const printWindow = window.open('', '_blank', 'width=800,height=700');
+            // 2. Open a hidden temporary browser context print pipeline window
+            const printWindow = window.open('', '_blank', 'width=800,height=700');
 
-        // 3. Inject your theme design framework directly into the print page context template layout
-        printWindow.document.write(`
+            // 3. Inject your theme design framework directly into the print page context template layout
+            printWindow.document.write(`
         <!DOCTYPE html>
         <html>
         <head>
@@ -1307,48 +1486,48 @@
                 };
             `);
 
-        // Cleanly close out document write data processing queues
-        printWindow.document.close();
-    }
-    // PART 2: RECEIPT PRINT GENERATION CONTROLLER 
-    window.triggerReceiptPrint = function (buttonElement) {
-        // 1. Fetch metadata properties tied directly to the clicked card button instance
-        const id = buttonElement.getAttribute("data-order-id");
-        const date = buttonElement.getAttribute("data-date");
-        const total = buttonElement.getAttribute("data-total");
-        const address = buttonElement.getAttribute("data-address");
+            // Cleanly close out document write data processing queues
+            printWindow.document.close();
+        }
+        // PART 2: RECEIPT PRINT GENERATION CONTROLLER 
+        window.triggerReceiptPrint = function (buttonElement) {
+            // 1. Fetch metadata properties tied directly to the clicked card button instance
+            const id = buttonElement.getAttribute("data-order-id");
+            const date = buttonElement.getAttribute("data-date");
+            const total = buttonElement.getAttribute("data-total");
+            const address = buttonElement.getAttribute("data-address");
 
-        // Try to find the items list attached to this specific order from the master storage log
-        const activeUser = localStorage.getItem('activeUserSession') || "Guest";
-        const centralQueue = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
-        const matchedOrder = centralQueue.find(o => String(o.orderId) === String(id)) || {};
-        const itemsArray = matchedOrder.items || [];
+            // Try to find the items list attached to this specific order from the master storage log
+            const activeUser = localStorage.getItem('activeUserSession') || "Guest";
+            const centralQueue = JSON.parse(localStorage.getItem('storeOrdersDatabaseQueue')) || [];
+            const matchedOrder = centralQueue.find(o => String(o.orderId) === String(id)) || {};
+            const itemsArray = matchedOrder.items || [];
 
-        // Generate table rows dynamically for each purchased product item inside the cart array
-        let itemsTableRowsHTML = "";
-        if (itemsArray.length > 0) {
-            itemsTableRowsHTML = itemsArray.map(item => `
+            // Generate table rows dynamically for each purchased product item inside the cart array
+            let itemsTableRowsHTML = "";
+            if (itemsArray.length > 0) {
+                itemsTableRowsHTML = itemsArray.map(item => `
             <tr>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px;">${item.name || item.title || 'Product Item'}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: center;">${item.quantity || item.qty || 1}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: right;">₹${parseFloat(item.price || 0).toFixed(2)}</td>
             </tr>
         `).join('');
-        } else {
-            // Fallback row entry description line if explicit array mappings are missing from old caches
-            itemsTableRowsHTML = `
+            } else {
+                // Fallback row entry description line if explicit array mappings are missing from old caches
+                itemsTableRowsHTML = `
             <tr>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px;">${matchedOrder.itemsDescription || 'Standard Collection Purchase'}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: center;">1</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: right;">₹${parseFloat(total).toFixed(2)}</td>
             </tr>`;
-        }
+            }
 
-        // 2. Open a hidden temporary browser context print pipeline window
-        const printWindow = window.open('', '_blank', 'width=800,height=700');
+            // 2. Open a hidden temporary browser context print pipeline window
+            const printWindow = window.open('', '_blank', 'width=800,height=700');
 
-        // 3. Inject your theme design framework directly into the print page context template layout
-        printWindow.document.write(`
+            // 3. Inject your theme design framework directly into the print page context template layout
+            printWindow.document.write(`
         <!DOCTYPE html>
         <html>
         <head>
@@ -1423,123 +1602,123 @@
         </html>
     `);
 
-        printWindow.document.close();
-    };
+            printWindow.document.close();
+        };
 
-</script>
+    </script>
 
 
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        // 1. Identify which account profile username dashboard is open
-        const currentActiveUser = localStorage.getItem('activeUserSession');
-        if (!currentActiveUser) return; // Halt script execution tracking if user is a Guest
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // 1. Identify which account profile username dashboard is open
+            const currentActiveUser = localStorage.getItem('activeUserSession');
+            if (!currentActiveUser) return; // Halt script execution tracking if user is a Guest
 
-        const userKey = currentActiveUser.toLowerCase().trim();
+            const userKey = currentActiveUser.toLowerCase().trim();
 
-        // 2. RENDERING CORE: Reads database objects and prints address text strings cleanly
-        const refreshDisplayView = function () {
-            const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-            const saved = addressBook[userKey];
-            const textBlock = document.getElementById("displayAddressText");
+            // 2. RENDERING CORE: Reads database objects and prints address text strings cleanly
+            const refreshDisplayView = function () {
+                const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                const saved = addressBook[userKey];
+                const textBlock = document.getElementById("displayAddressText");
 
-            if (saved && textBlock) {
-                textBlock.innerHTML = `
+                if (saved && textBlock) {
+                    textBlock.innerHTML = `
                 <strong>${escapeHTML(saved.fullName)}</strong><br>
                 ${escapeHTML(saved.street)}, ${escapeHTML(saved.city)}, ${escapeHTML(saved.state)}<br>
                 PIN Code: <strong>${escapeHTML(saved.pinCode)}</strong><br>
                 Phone Number: ${escapeHTML(saved.phone)}
             `;
-                textBlock.style.fontStyle = "normal"; // Remove default empty italic styling text
-            }
-        };
-
-        // Trigger address loading trace configuration on boot sequence initialization
-        refreshDisplayView();
-
-        // 3. EDIT CLICK HANDLER: Opens input fields and loads old saved details into values
-        document.getElementById("editAddressButton").addEventListener("click", function () {
-            document.getElementById("addressDisplayView").style.display = "none";
-            document.getElementById("addressEditView").style.display = "block";
-
-            const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-            const saved = addressBook[userKey] || {};
-
-            // Auto-populate input boxes with existing values
-            document.getElementById("accShipName").value = saved.fullName || "";
-            document.getElementById("accShipPhone").value = saved.phone || "";
-            document.getElementById("accShipStreet").value = saved.street || "";
-            document.getElementById("accShipCity").value = saved.city || "";
-            document.getElementById("accShipState").value = saved.state || "";
-            document.getElementById("accShipPin").value = saved.pinCode || "";
-        });
-
-        // 4. CANCEL CLICK HANDLER: Hides input forms and reverts back to display pane text
-        document.getElementById("cancelAddressButton").addEventListener("click", function () {
-            document.getElementById("addressDisplayView").style.display = "block";
-            document.getElementById("addressEditView").style.display = "none";
-        });
-
-        // 5. SUBMIT HANDLER: Packages new inputs and updates master registry cache keys
-        document.getElementById("accountAddressForm").addEventListener("submit", function (e) {
-            e.preventDefault();
-
-            const freshAddressData = {
-                fullName: document.getElementById("accShipName").value.trim(),
-                phone: document.getElementById("accShipPhone").value.trim(),
-                street: document.getElementById("accShipStreet").value.trim(),
-                city: document.getElementById("accShipCity").value.trim(),
-                state: document.getElementById("accShipState").value.trim(),
-                pinCode: document.getElementById("accShipPin").value.trim()
+                    textBlock.style.fontStyle = "normal"; // Remove default empty italic styling text
+                }
             };
 
-            // Open directory database array, inject data at username index, commit to cache storage
-            let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-            addressBook[userKey] = freshAddressData;
-            localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
-
-            alert("Shipping profile address updated successfully!");
-
-            // Return view UI block back to layout home states
-            document.getElementById("addressDisplayView").style.display = "block";
-            document.getElementById("addressEditView").style.display = "none";
-
-            // Re-execute display mapper engine parameters
+            // Trigger address loading trace configuration on boot sequence initialization
             refreshDisplayView();
-        });
 
-        // Cross-Site Scripting Injection text filtering utility helper
-        function escapeHTML(str) {
-            return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
-        }
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const currentActiveUser = localStorage.getItem('activeUserSession');
-        if (!currentActiveUser) return; // Exit tracking sequence if user session object is empty [regForm]
+            // 3. EDIT CLICK HANDLER: Opens input fields and loads old saved details into values
+            document.getElementById("editAddressButton").addEventListener("click", function () {
+                document.getElementById("addressDisplayView").style.display = "none";
+                document.getElementById("addressEditView").style.display = "block";
 
-        const userKey = currentActiveUser.toLowerCase().trim();
-        const listViewer = document.getElementById("addressBookListViewer");
-        const formPanel = document.getElementById("addressFormModalView");
-        const addressForm = document.getElementById("accountAddressForm");
+                const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                const saved = addressBook[userKey] || {};
 
-        // 1. RE-RENDER ENGINE: Pulls array indices and converts them to listing components
-        function renderAddressDirectory() {
-            const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-            const userAddressesArray = addressBook[userKey] || [];
+                // Auto-populate input boxes with existing values
+                document.getElementById("accShipName").value = saved.fullName || "";
+                document.getElementById("accShipPhone").value = saved.phone || "";
+                document.getElementById("accShipStreet").value = saved.street || "";
+                document.getElementById("accShipCity").value = saved.city || "";
+                document.getElementById("accShipState").value = saved.state || "";
+                document.getElementById("accShipPin").value = saved.pinCode || "";
+            });
 
-            listViewer.innerHTML = "";
+            // 4. CANCEL CLICK HANDLER: Hides input forms and reverts back to display pane text
+            document.getElementById("cancelAddressButton").addEventListener("click", function () {
+                document.getElementById("addressDisplayView").style.display = "block";
+                document.getElementById("addressEditView").style.display = "none";
+            });
 
-            if (userAddressesArray.length === 0) {
-                listViewer.innerHTML = '<p style="color: #888; font-size: 13px; font-style: italic; margin: 10px 0;">No delivery addresses saved yet. Click the + icon to add your first one!</p>';
-                return;
+            // 5. SUBMIT HANDLER: Packages new inputs and updates master registry cache keys
+            document.getElementById("accountAddressForm").addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                const freshAddressData = {
+                    fullName: document.getElementById("accShipName").value.trim(),
+                    phone: document.getElementById("accShipPhone").value.trim(),
+                    street: document.getElementById("accShipStreet").value.trim(),
+                    city: document.getElementById("accShipCity").value.trim(),
+                    state: document.getElementById("accShipState").value.trim(),
+                    pinCode: document.getElementById("accShipPin").value.trim()
+                };
+
+                // Open directory database array, inject data at username index, commit to cache storage
+                let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                addressBook[userKey] = freshAddressData;
+                localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
+
+                alert("Shipping profile address updated successfully!");
+
+                // Return view UI block back to layout home states
+                document.getElementById("addressDisplayView").style.display = "block";
+                document.getElementById("addressEditView").style.display = "none";
+
+                // Re-execute display mapper engine parameters
+                refreshDisplayView();
+            });
+
+            // Cross-Site Scripting Injection text filtering utility helper
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
             }
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const currentActiveUser = localStorage.getItem('activeUserSession');
+            if (!currentActiveUser) return; // Exit tracking sequence if user session object is empty [regForm]
 
-            userAddressesArray.forEach((address, index) => {
-                const isDefault = address.isDefault ? true : false;
+            const userKey = currentActiveUser.toLowerCase().trim();
+            const listViewer = document.getElementById("addressBookListViewer");
+            const formPanel = document.getElementById("addressFormModalView");
+            const addressForm = document.getElementById("accountAddressForm");
 
-                const addressBlockHTML = `
+            // 1. RE-RENDER ENGINE: Pulls array indices and converts them to listing components
+            function renderAddressDirectory() {
+                const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                const userAddressesArray = addressBook[userKey] || [];
+
+                listViewer.innerHTML = "";
+
+                if (userAddressesArray.length === 0) {
+                    listViewer.innerHTML = '<p style="color: #888; font-size: 13px; font-style: italic; margin: 10px 0;">No delivery addresses saved yet. Click the + icon to add your first one!</p>';
+                    return;
+                }
+
+                userAddressesArray.forEach((address, index) => {
+                    const isDefault = address.isDefault ? true : false;
+
+                    const addressBlockHTML = `
                 <div style="border: 1px solid ${isDefault ? '#eba345' : '#eee'}; background: ${isDefault ? '#fdfaf4' : '#fff'}; padding: 15px; border-radius: 4px; margin-bottom: 12px; position: relative;">
                     ${isDefault ? '<span style="position:absolute; top:12px; right:12px; font-size:10px; background:#eba345; color:#051532; padding:2px 6px; font-weight:bold; border-radius:3px; text-transform:uppercase;">Primary Default</span>' : ''}
                     <p style="color: #444; font-size: 13px; line-height: 1.5; margin: 0 0 10px 0; padding-right: 80px;">
@@ -1553,229 +1732,229 @@
                         ${!isDefault ? `<button class="action-default-btn" data-index="${index}" style="background:none; border:none; color:#d97706; font-size:12px; font-weight:bold; cursor:pointer; padding:0;">Set as Default</button>` : ''}
                     </div>
                 </div>`;
-                listViewer.insertAdjacentHTML('beforeend', addressBlockHTML);
-            });
-
-            attachActionEventListeners();
-        }
-
-        // 2. INTERACTION HUB: Setup event routing scopes for dynamically generated elements
-        function attachActionEventListeners() {
-            // Handle clicking Edit links
-            listViewer.querySelectorAll(".action-edit-btn").forEach(btn => {
-                btn.addEventListener("click", function () {
-                    const idx = this.getAttribute("data-index");
-                    const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-                    const target = addressBook[userKey][idx];
-
-                    document.getElementById("formActionTitle").textContent = "Edit Selected Address";
-                    document.getElementById("editingAddressIndex").value = idx;
-
-                    document.getElementById("accShipName").value = target.fullName || "";
-                    document.getElementById("accShipPhone").value = target.phone || "";
-                    document.getElementById("accShipStreet").value = target.street || "";
-                    document.getElementById("accShipCity").value = target.city || "";
-                    document.getElementById("accShipState").value = target.state || "";
-                    document.getElementById("accShipPin").value = target.pinCode || "";
-
-                    formPanel.style.display = "block";
+                    listViewer.insertAdjacentHTML('beforeend', addressBlockHTML);
                 });
-            });
 
-            // Handle Deletions cleanly
-            listViewer.querySelectorAll(".action-delete-btn").forEach(btn => {
-                btn.addEventListener("click", function () {
-                    if (confirm("Are you sure you want to remove this delivery address?")) {
+                attachActionEventListeners();
+            }
+
+            // 2. INTERACTION HUB: Setup event routing scopes for dynamically generated elements
+            function attachActionEventListeners() {
+                // Handle clicking Edit links
+                listViewer.querySelectorAll(".action-edit-btn").forEach(btn => {
+                    btn.addEventListener("click", function () {
+                        const idx = this.getAttribute("data-index");
+                        const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                        const target = addressBook[userKey][idx];
+
+                        document.getElementById("formActionTitle").textContent = "Edit Selected Address";
+                        document.getElementById("editingAddressIndex").value = idx;
+
+                        document.getElementById("accShipName").value = target.fullName || "";
+                        document.getElementById("accShipPhone").value = target.phone || "";
+                        document.getElementById("accShipStreet").value = target.street || "";
+                        document.getElementById("accShipCity").value = target.city || "";
+                        document.getElementById("accShipState").value = target.state || "";
+                        document.getElementById("accShipPin").value = target.pinCode || "";
+
+                        formPanel.style.display = "block";
+                    });
+                });
+
+                // Handle Deletions cleanly
+                listViewer.querySelectorAll(".action-delete-btn").forEach(btn => {
+                    btn.addEventListener("click", function () {
+                        if (confirm("Are you sure you want to remove this delivery address?")) {
+                            const idx = parseInt(this.getAttribute("data-index"), 10);
+                            let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+
+                            addressBook[userKey].splice(idx, 1);
+                            localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
+                            renderAddressDirectory();
+                        }
+                    });
+                });
+
+                // Handle Default assignment transformations
+                listViewer.querySelectorAll(".action-default-btn").forEach(btn => {
+                    btn.addEventListener("click", function () {
                         const idx = parseInt(this.getAttribute("data-index"), 10);
                         let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
 
-                        addressBook[userKey].splice(idx, 1);
+                        addressBook[userKey].forEach((addr, i) => { addr.isDefault = (i === idx); });
                         localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
                         renderAddressDirectory();
-                    }
+                    });
                 });
-            });
-
-            // Handle Default assignment transformations
-            listViewer.querySelectorAll(".action-default-btn").forEach(btn => {
-                btn.addEventListener("click", function () {
-                    const idx = parseInt(this.getAttribute("data-index"), 10);
-                    let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-
-                    addressBook[userKey].forEach((addr, i) => { addr.isDefault = (i === idx); });
-                    localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
-                    renderAddressDirectory();
-                });
-            });
-        }
-
-        // 3. PLUS BUTTON (+) & SUBMIT FLOW TRIGGER ENGINE RULES
-        document.getElementById("addNewAddressBtn").addEventListener("click", function () {
-            addressForm.reset();
-            document.getElementById("formActionTitle").textContent = "Add New Address";
-            document.getElementById("editingAddressIndex").value = ""; // Empty implies fresh entry
-            formPanel.style.display = "block";
-        });
-
-        document.getElementById("cancelAddressFormBtn").addEventListener("click", function () {
-            formPanel.style.display = "none";
-            addressForm.reset();
-        });
-
-        addressForm.addEventListener("submit", function (e) {
-            e.preventDefault();
-
-            const idxValue = document.getElementById("editingAddressIndex").value;
-            const freshPayload = {
-                fullName: document.getElementById("accShipName").value.trim(),
-                phone: document.getElementById("accShipPhone").value.trim(),
-                street: document.getElementById("accShipStreet").value.trim(),
-                city: document.getElementById("accShipCity").value.trim(),
-                state: document.getElementById("accShipState").value.trim(),
-                pinCode: document.getElementById("accShipPin").value.trim(),
-                isDefault: idxValue === "" ? false : false // Handled cleanly below
-            };
-
-            let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-            if (!addressBook[userKey]) addressBook[userKey] = [];
-
-            if (idxValue === "") {
-                // Fresh Add Entry logic: if it's the very first item, make it the default choice automatically
-                if (addressBook[userKey].length === 0) freshPayload.isDefault = true;
-                addressBook[userKey].push(freshPayload);
-            } else {
-                // Array Update entry track pathway updates
-                const indexInt = parseInt(idxValue, 10);
-                freshPayload.isDefault = addressBook[userKey][indexInt].isDefault; // Maintain flag status
-                addressBook[userKey][indexInt] = freshPayload;
             }
 
-            localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
-            formPanel.style.display = "none";
-            addressForm.reset();
-            renderAddressDirectory();
-        });
-
-        function escapeHTML(str) {
-            return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
-        }
-
-        // Boot directory parsing routine
-        renderAddressDirectory();
-    });
-</script>
-<!-- SCRIPT PART 1: THE DISTRICTS REFERENCE INDEX -->
-<script>
-    const accountDistrictDatabase = {
-        "Andhra Pradesh": ["Anantapur", "Chittoor", "East Godavari", "Guntur", "Krishna", "Kurnool", "Prakasam", "Nellore", "Srikakulam", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"],
-        "Arunachal Pradesh": ["Tawang", "West Kameng", "East Kameng", "Papum Pare", "Kurung Kumey", "Kra Daadi", "Lower Subansiri", "Upper Subansiri", "West Siang", "East Siang", "Siang", "Upper Siang", "Lower Siang", "Dibang Valley", "Lower Dibang Valley", "Lohit", "Anjaw", "Changlang", "Tirap", "Longding", "Namsai", "Kamle"],
-        "Assam": ["Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang", "Dhemaji", "Dhubri", "Dibrugarh", "Dima Hasao", "Goalpara", "Golaghat", "Hailakandi", "Hojai", "Jorhat", "Kamrup Metropolitan", "Kamrup Rural", "Karbi Anglong", "Karimganj", "Kokrajhar", "Lakhimpur", "Majuli", "Morigaon", "Nagaon", "Nalbari", "Sivasagar", "Sonitpur", "South Salmara-Mankachar", "Tinsukia", "Udalguri", "West Karbi Anglong"],
-        "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "East Champaran", "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Patna", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali", "West Champaran"],
-        "Chhattisgarh": ["Balod", "Baloda Bazar", "Balrampur", "Bastar", "Bemetara", "Bijapur", "Bilaspur", "Dantewada", "Dhamtari", "Durg", "Gariaband", "Janjgir-Champa", "Jashpur", "Kabirdham", "Kanker", "Kondagaon", "Korba", "Koriya", "Mahasamund", "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sukma", "Surajpur", "Surguja", "Gaurela-Pendra-Marwahi"],
-        "Goa": ["North Goa", "South Goa"],
-        "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", "Botad", "Chhota Udepur", "Dahod", "Dang", "Devbhumi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kheda", "Kutch", "Mahisagar", "Mehsana", "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"],
-        "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
-        "Himachal Pradesh": ["Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul and Spiti", "Mandi", "Shimla", "Sirmaur", "Solan", "Una"],
-        "Jharkhand": ["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbhum", "Garhwa", "Giridih", "Godda", "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu", "Ramgarh", "Ranchi", "Sahibganj", "Seraikela Kharsawan", "Simdega", "West Singhbhum"],
-        "Karnataka": ["Bagalkot", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayapura", "Yadgir", "Vijayanagara"],
-        "Kerala": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Wayand", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur"],
-        "Madhya Pradesh": ["Agar Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Hoshangabad", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa", "Khargone", "Mandla", "Mandsaur", "Morena", "Narsinghpur", "Neemuch", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha", "Niwari"],
-        "Maharashtra": ["Ahmednagar", "Akola", "Amravati", "Aurangabad", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Osmanabad", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
-        "Manipur": ["Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Senapati", "Tamenglong", "Thoubal", "Ukhrul", "Kangpokpi", "Tengnoupal", "Pherzawl", "Noney", "Kamjong", "Jiribam", "Kakching"],
-        "Meghalaya": ["East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"],
-        "Mizoram": ["Aizawl", "Champhai", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saiha", "Serchhip", "Hnahthial", "Khawzawl", "Saitual"],
-        "Nagaland": ["Dimapur", "Kiphire", "Kohima", "Longleng", "Mokokchung", "Mon", "Peren", "Phek", "Tuensang", "Wokha", "Zunheboto", "Noklak", "Chümoukedima", "Tseminyü", "Niuland"],
-        "Odisha": ["Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", "Deogarh", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghpur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamal", "Kendrapara", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbanb", "Nabarangpur", "Nayagarh", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Sonepur", "Sundargarh"],
-        "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Mansa", "Moga", "Muktsar", "Pathankot", "Patiala", "Rupnagar", "Sahibzada Ajit Singh Nagar", "Sangrur", "Shahid Bhagat Singh Nagar", "Tarn Taran", "Malerkotla"],
-        "Rajasthan": ["Ajmer", "Alwar", "Banswara", "Baran", "Barmer", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Dholpur", "Dungarpur", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", "Kota", "Nagaur", "Pali", "Pratapgarh", "Rajsamand", "Sawai Madhopur", "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"],
-        "Sikkim": ["East Sikkim", "North Sikkim", "South Sikkim", "West Sikkim"],
-        "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kanchipuram", "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai", "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar"],
-        "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hyderabad", "Jagtial", "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Kumuram Bheem", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Rangareddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal Rural", "Warangal Urban", "Yadadri Bhuvanagiri"],
-        "Tripura": ["Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti", "West Tripura"],
-        "Uttar Pradesh": ["Agra", "Aligarh", "Allahabad", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Faizabad", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "RaeBareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
-        "Uttarakhand": ["Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal", "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi"],
-        "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
-    };
-    // SCRIPT PART 2: DROPDOWN SWITCHBOARD LOGIC
-    function populateAccountDistricts() {
-        const stateSelect = document.getElementById("accShipState");
-        const citySelect = document.getElementById("accShipCity");
-        const selectedState = stateSelect.value;
-
-        // Reset the district dropdown box entirely
-        citySelect.innerHTML = "";
-
-        if (selectedState === "") {
-            citySelect.innerHTML = '<option value="">Choose State First</option>';
-            citySelect.disabled = true;
-            citySelect.style.background = "#f8f8f8";
-            citySelect.style.color = "#777";
-        } else {
-            // Unlock dropdown and apply clean styling
-            citySelect.disabled = false;
-            citySelect.style.background = "#fff";
-            citySelect.style.color = "#333";
-
-            // Create the default baseline option tag
-            let defaultOption = document.createElement("option");
-            defaultOption.value = "";
-            defaultOption.textContent = "-- Select District --";
-            citySelect.appendChild(defaultOption);
-
-            // Fetch corresponding items and generate option elements
-            const districts = accountDistrictDatabase[selectedState] || [];
-            districts.forEach(function (district) {
-                let option = document.createElement("option");
-                option.value = district;
-                option.textContent = district;
-                citySelect.appendChild(option);
+            // 3. PLUS BUTTON (+) & SUBMIT FLOW TRIGGER ENGINE RULES
+            document.getElementById("addNewAddressBtn").addEventListener("click", function () {
+                addressForm.reset();
+                document.getElementById("formActionTitle").textContent = "Add New Address";
+                document.getElementById("editingAddressIndex").value = ""; // Empty implies fresh entry
+                formPanel.style.display = "block";
             });
-        }
-    }
-    // SCRIPT PART 3: EDIT BUTTON INTEGRATION HANDLER
-    document.addEventListener("DOMContentLoaded", function () {
-        const currentActiveUser = localStorage.getItem('activeUserSession');
-        if (!currentActiveUser) return; // Exit tracking sequence if user session object is empty [regForm]
 
-        const userKey = currentActiveUser.toLowerCase().trim();
+            document.getElementById("cancelAddressFormBtn").addEventListener("click", function () {
+                formPanel.style.display = "none";
+                addressForm.reset();
+            });
 
-        // Listen globally for clicks on the dynamic address "Edit" links
-        document.addEventListener("click", function (e) {
-            if (e.target && e.target.classList.contains("action-edit-btn")) {
-                const idx = e.target.getAttribute("data-index");
-                const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
-                const targetAddress = addressBook[userKey][idx];
+            addressForm.addEventListener("submit", function (e) {
+                e.preventDefault();
 
-                // 1. Populate basic single text inputs
-                document.getElementById("formActionTitle").textContent = "Edit Selected Address";
-                document.getElementById("editingAddressIndex").value = idx;
-                document.getElementById("accShipName").value = targetAddress.fullName || "";
-                document.getElementById("accShipPhone").value = targetAddress.phone || "";
-                document.getElementById("accShipStreet").value = targetAddress.street || "";
-                document.getElementById("accShipPin").value = targetAddress.pinCode || "";
+                const idxValue = document.getElementById("editingAddressIndex").value;
+                const freshPayload = {
+                    fullName: document.getElementById("accShipName").value.trim(),
+                    phone: document.getElementById("accShipPhone").value.trim(),
+                    street: document.getElementById("accShipStreet").value.trim(),
+                    city: document.getElementById("accShipCity").value.trim(),
+                    state: document.getElementById("accShipState").value.trim(),
+                    pinCode: document.getElementById("accShipPin").value.trim(),
+                    isDefault: idxValue === "" ? false : false // Handled cleanly below
+                };
 
-                // 2. Lock and load the dropdown menus cleanly
-                const stateField = document.getElementById("accShipState");
-                if (stateField) {
-                    stateField.value = targetAddress.state || "";
+                let addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                if (!addressBook[userKey]) addressBook[userKey] = [];
 
-                    // Manually trigger the district dropdown populator
-                    populateAccountDistricts();
-
-                    // Small 50ms delay to let the menu render before choosing the city value
-                    setTimeout(function () {
-                        const cityField = document.getElementById("accShipCity");
-                        if (cityField) cityField.value = targetAddress.city || "";
-                    }, 50);
+                if (idxValue === "") {
+                    // Fresh Add Entry logic: if it's the very first item, make it the default choice automatically
+                    if (addressBook[userKey].length === 0) freshPayload.isDefault = true;
+                    addressBook[userKey].push(freshPayload);
+                } else {
+                    // Array Update entry track pathway updates
+                    const indexInt = parseInt(idxValue, 10);
+                    freshPayload.isDefault = addressBook[userKey][indexInt].isDefault; // Maintain flag status
+                    addressBook[userKey][indexInt] = freshPayload;
                 }
 
-                // Reveal the address container edit form wrapper block
-                const formPanel = document.getElementById("addressFormModalView");
-                if (formPanel) formPanel.style.display = "block";
+                localStorage.setItem("mujaddidiAddresses", JSON.stringify(addressBook));
+                formPanel.style.display = "none";
+                addressForm.reset();
+                renderAddressDirectory();
+            });
+
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
             }
+
+            // Boot directory parsing routine
+            renderAddressDirectory();
         });
-    });
-</script>
+    </script>
+    <!-- SCRIPT PART 1: THE DISTRICTS REFERENCE INDEX -->
+    <script>
+        const accountDistrictDatabase = {
+            "Andhra Pradesh": ["Anantapur", "Chittoor", "East Godavari", "Guntur", "Krishna", "Kurnool", "Prakasam", "Nellore", "Srikakulam", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"],
+            "Arunachal Pradesh": ["Tawang", "West Kameng", "East Kameng", "Papum Pare", "Kurung Kumey", "Kra Daadi", "Lower Subansiri", "Upper Subansiri", "West Siang", "East Siang", "Siang", "Upper Siang", "Lower Siang", "Dibang Valley", "Lower Dibang Valley", "Lohit", "Anjaw", "Changlang", "Tirap", "Longding", "Namsai", "Kamle"],
+            "Assam": ["Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang", "Dhemaji", "Dhubri", "Dibrugarh", "Dima Hasao", "Goalpara", "Golaghat", "Hailakandi", "Hojai", "Jorhat", "Kamrup Metropolitan", "Kamrup Rural", "Karbi Anglong", "Karimganj", "Kokrajhar", "Lakhimpur", "Majuli", "Morigaon", "Nagaon", "Nalbari", "Sivasagar", "Sonitpur", "South Salmara-Mankachar", "Tinsukia", "Udalguri", "West Karbi Anglong"],
+            "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "East Champaran", "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Patna", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali", "West Champaran"],
+            "Chhattisgarh": ["Balod", "Baloda Bazar", "Balrampur", "Bastar", "Bemetara", "Bijapur", "Bilaspur", "Dantewada", "Dhamtari", "Durg", "Gariaband", "Janjgir-Champa", "Jashpur", "Kabirdham", "Kanker", "Kondagaon", "Korba", "Koriya", "Mahasamund", "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sukma", "Surajpur", "Surguja", "Gaurela-Pendra-Marwahi"],
+            "Goa": ["North Goa", "South Goa"],
+            "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", "Botad", "Chhota Udepur", "Dahod", "Dang", "Devbhumi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kheda", "Kutch", "Mahisagar", "Mehsana", "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"],
+            "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
+            "Himachal Pradesh": ["Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul and Spiti", "Mandi", "Shimla", "Sirmaur", "Solan", "Una"],
+            "Jharkhand": ["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbhum", "Garhwa", "Giridih", "Godda", "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu", "Ramgarh", "Ranchi", "Sahibganj", "Seraikela Kharsawan", "Simdega", "West Singhbhum"],
+            "Karnataka": ["Bagalkot", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayapura", "Yadgir", "Vijayanagara"],
+            "Kerala": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Wayand", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur"],
+            "Madhya Pradesh": ["Agar Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Hoshangabad", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa", "Khargone", "Mandla", "Mandsaur", "Morena", "Narsinghpur", "Neemuch", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha", "Niwari"],
+            "Maharashtra": ["Ahmednagar", "Akola", "Amravati", "Aurangabad", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Osmanabad", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
+            "Manipur": ["Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Senapati", "Tamenglong", "Thoubal", "Ukhrul", "Kangpokpi", "Tengnoupal", "Pherzawl", "Noney", "Kamjong", "Jiribam", "Kakching"],
+            "Meghalaya": ["East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"],
+            "Mizoram": ["Aizawl", "Champhai", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saiha", "Serchhip", "Hnahthial", "Khawzawl", "Saitual"],
+            "Nagaland": ["Dimapur", "Kiphire", "Kohima", "Longleng", "Mokokchung", "Mon", "Peren", "Phek", "Tuensang", "Wokha", "Zunheboto", "Noklak", "Chümoukedima", "Tseminyü", "Niuland"],
+            "Odisha": ["Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", "Deogarh", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghpur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamal", "Kendrapara", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbanb", "Nabarangpur", "Nayagarh", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Sonepur", "Sundargarh"],
+            "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Mansa", "Moga", "Muktsar", "Pathankot", "Patiala", "Rupnagar", "Sahibzada Ajit Singh Nagar", "Sangrur", "Shahid Bhagat Singh Nagar", "Tarn Taran", "Malerkotla"],
+            "Rajasthan": ["Ajmer", "Alwar", "Banswara", "Baran", "Barmer", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Dholpur", "Dungarpur", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", "Kota", "Nagaur", "Pali", "Pratapgarh", "Rajsamand", "Sawai Madhopur", "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"],
+            "Sikkim": ["East Sikkim", "North Sikkim", "South Sikkim", "West Sikkim"],
+            "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kanchipuram", "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai", "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar"],
+            "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hyderabad", "Jagtial", "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Kumuram Bheem", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Rangareddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal Rural", "Warangal Urban", "Yadadri Bhuvanagiri"],
+            "Tripura": ["Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti", "West Tripura"],
+            "Uttar Pradesh": ["Agra", "Aligarh", "Allahabad", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Faizabad", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "RaeBareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
+            "Uttarakhand": ["Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal", "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi"],
+            "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
+        };
+        // SCRIPT PART 2: DROPDOWN SWITCHBOARD LOGIC
+        function populateAccountDistricts() {
+            const stateSelect = document.getElementById("accShipState");
+            const citySelect = document.getElementById("accShipCity");
+            const selectedState = stateSelect.value;
+
+            // Reset the district dropdown box entirely
+            citySelect.innerHTML = "";
+
+            if (selectedState === "") {
+                citySelect.innerHTML = '<option value="">Choose State First</option>';
+                citySelect.disabled = true;
+                citySelect.style.background = "#f8f8f8";
+                citySelect.style.color = "#777";
+            } else {
+                // Unlock dropdown and apply clean styling
+                citySelect.disabled = false;
+                citySelect.style.background = "#fff";
+                citySelect.style.color = "#333";
+
+                // Create the default baseline option tag
+                let defaultOption = document.createElement("option");
+                defaultOption.value = "";
+                defaultOption.textContent = "-- Select District --";
+                citySelect.appendChild(defaultOption);
+
+                // Fetch corresponding items and generate option elements
+                const districts = accountDistrictDatabase[selectedState] || [];
+                districts.forEach(function (district) {
+                    let option = document.createElement("option");
+                    option.value = district;
+                    option.textContent = district;
+                    citySelect.appendChild(option);
+                });
+            }
+        }
+        // SCRIPT PART 3: EDIT BUTTON INTEGRATION HANDLER
+        document.addEventListener("DOMContentLoaded", function () {
+            const currentActiveUser = localStorage.getItem('activeUserSession');
+            if (!currentActiveUser) return; // Exit tracking sequence if user session object is empty [regForm]
+
+            const userKey = currentActiveUser.toLowerCase().trim();
+
+            // Listen globally for clicks on the dynamic address "Edit" links
+            document.addEventListener("click", function (e) {
+                if (e.target && e.target.classList.contains("action-edit-btn")) {
+                    const idx = e.target.getAttribute("data-index");
+                    const addressBook = JSON.parse(localStorage.getItem("mujaddidiAddresses")) || {};
+                    const targetAddress = addressBook[userKey][idx];
+
+                    // 1. Populate basic single text inputs
+                    document.getElementById("formActionTitle").textContent = "Edit Selected Address";
+                    document.getElementById("editingAddressIndex").value = idx;
+                    document.getElementById("accShipName").value = targetAddress.fullName || "";
+                    document.getElementById("accShipPhone").value = targetAddress.phone || "";
+                    document.getElementById("accShipStreet").value = targetAddress.street || "";
+                    document.getElementById("accShipPin").value = targetAddress.pinCode || "";
+
+                    // 2. Lock and load the dropdown menus cleanly
+                    const stateField = document.getElementById("accShipState");
+                    if (stateField) {
+                        stateField.value = targetAddress.state || "";
+
+                        // Manually trigger the district dropdown populator
+                        populateAccountDistricts();
+
+                        // Small 50ms delay to let the menu render before choosing the city value
+                        setTimeout(function () {
+                            const cityField = document.getElementById("accShipCity");
+                            if (cityField) cityField.value = targetAddress.city || "";
+                        }, 50);
+                    }
+
+                    // Reveal the address container edit form wrapper block
+                    const formPanel = document.getElementById("addressFormModalView");
+                    if (formPanel) formPanel.style.display = "block";
+                }
+            });
+        });
+    </script>
 
 </body>
 
