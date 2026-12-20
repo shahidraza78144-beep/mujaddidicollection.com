@@ -419,7 +419,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.0.0/Mujaddidi-Collection.apk';
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
-    const qrApiUrl = `https://qrserver.com{encodeURIComponent(apkUrl)}`;
+    const qrApiUrl = 'https://qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(apkUrl);
+
 
     const overlay = document.createElement('div');
     overlay.id = 'mjdAppPromoModal';
