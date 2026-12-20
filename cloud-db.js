@@ -470,11 +470,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Render QR Code locally on Desktop/Laptop via QRCode.js
         if (!isMobile) {
-            const qrScript = document.createElement('script');
-            qrScript.src = 'https://cloudflare.com';
+            const box = document.getElementById('mjdQrBox');
 
-            qrScript.onload = () => {
-                const box = document.getElementById('mjdQrBox');
+            // 1. Check if apkUrl is actually defined and non-empty
+            if (typeof apkUrl === 'undefined' || !apkUrl) {
+                if (box) box.innerHTML = '<span style="font-size:11px; color:red;">Error: apkUrl missing</span>';
+                return;
+            }
+
+            // 2. Helper function to draw the QR
+            const renderQR = () => {
                 if (box && window.QRCode) {
                     box.innerHTML = '';
                     new QRCode(box, {
@@ -487,9 +492,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 }
             };
-            document.head.appendChild(qrScript);
+
+            // 3. If QRCode is already loaded, render immediately; otherwise load the full CDN file
+            if (window.QRCode) {
+                renderQR();
+            } else {
+                const qrScript = document.createElement('script');
+                qrScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                qrScript.onload = renderQR;
+                qrScript.onerror = () => {
+                    if (box) box.innerHTML = '<span style="font-size:11px; color:red;">QR blocked by network/CSP</span>';
+                };
+                document.head.appendChild(qrScript);
+            }
         }
-    }, 1500);
-});
+
 
 
