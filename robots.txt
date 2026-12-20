@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shahidraza78144-beep.github.io/mujaddidicollection.com/sitemap.xml
