@@ -472,6 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isMobile) {
             const qrScript = document.createElement('script');
             qrScript.src = 'https://cloudflare.com';
+
             qrScript.onload = () => {
                 const box = document.getElementById('mjdQrBox');
                 if (box && window.QRCode) {
