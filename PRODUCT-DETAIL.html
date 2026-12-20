@@ -115,8 +115,8 @@
                     <li><a href="PRODUCTS.html">PRODUCTS</a></li>
                     <li><a href="About.html">ABOUT</a></li>
                     <li><a href="contact.html">CONTACT</a></li>
-                    <li><a href="ACCOUNT.html">ACCOUNT</a></li>
-                    <li><a href="CART.html">CART</a></li>
+                    <li><a href="account.html">ACCOUNT</a></li>
+                    <li><a href="cart.html">CART</a></li>
                 </ul>
             </div>
             <i class="fa fa-bars" onclick="showMenu()"></i>
@@ -138,7 +138,7 @@
                 </div>
                 <h4 id="prodPrice">₹0.00</h4>
                 <input type="number" id="prodQty" value="1" min="1">
-                <a href="CART.html" id="addToCartBtn" class="btn">Add to Cart</a>
+                <a href="cart.html" id="addToCartBtn" class="btn">Add to Cart</a>
 
                 <h3>Product Details <i class="fa fa-indent"></i></h3>
                 <br>
@@ -324,7 +324,7 @@
                 }
                 localStorage.setItem('mujaddidi_cart', JSON.stringify(cart));
                 alert(`${activeProduct.name} (${qty} units) added to your cart!`);
-                window.location.href = 'CART.html';
+                window.location.href = 'cart.html';
             });
 
             // Load Verified Buyer Reviews & Photos
