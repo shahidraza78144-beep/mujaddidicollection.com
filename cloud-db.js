@@ -250,6 +250,71 @@ window.CloudDB = {
         });
     },
 };
+
+window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipientEmail) {
+    if (!recipientEmail) return;
+    const itemsSummary = (orderPayload.items || [])
+        .map((i) => `${i.name} (x${i.quantity || 1}) - ₹${Number(i.price || 0) * (i.quantity || 1)}`)
+        .join(', ');
+
+    return await window.CloudDB.sendSecureEmail('ORDER', {
+        to_email: recipientEmail,
+        email: recipientEmail,
+        user_name: orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer',
+        order_id: orderPayload.id || '',
+        order_items: itemsSummary,
+        order_total: `₹${Number(orderPayload.total || orderPayload.totalAmount || 0).toFixed(2)}`,
+        order_status: 'Order Confirmed',
+        status_message: 'Thank you for shopping with Mujaddidi Collection! Your order has been confirmed and is being prepared.',
+        delivery_address: orderPayload.customer?.address || '',
+    });
+};
+
+window.CloudDB.sendOrderCancellationEmail = async function (orderPayload, recipientEmail, cancelReason = 'Cancelled') {
+    if (!recipientEmail) return;
+    const itemsSummary = (orderPayload.items || [])
+        .map((i) => `${i.name} (x${i.quantity || 1}) - ₹${Number(i.price || 0) * (i.quantity || 1)}`)
+        .join(', ');
+
+    return await window.CloudDB.sendSecureEmail('ORDER', {
+        to_email: recipientEmail,
+        email: recipientEmail,
+        user_name: orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer',
+        order_id: orderPayload.id || '',
+        order_items: itemsSummary,
+        order_total: `₹${Number(orderPayload.total || orderPayload.totalAmount || 0).toFixed(2)}`,
+        order_status: 'Order Cancelled',
+        status_message: `Your order has been cancelled (${cancelReason}). If you have any questions, please contact Mujaddidi Collection support.`,
+        delivery_address: orderPayload.customer?.address || '',
+    });
+};
+
+window.CloudDB.getCart = async function (username) {
+    if (!username) return [];
+    const key = username.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    try {
+        const res = await fetch(`${window.FIREBASE_DB_URL}/storeData/carts/${key}.json`);
+        const data = await res.json();
+        if (!data) return [];
+        return Array.isArray(data) ? data : Object.values(data);
+    } catch (e) {
+        console.warn('getCart failed:', e);
+        return [];
+    }
+};
+
+
+window.CloudDB.saveOrder = async function (orderObj) {
+    const rawId = orderObj.id || orderObj.orderId || `ORD_${Date.now()}`;
+    const key = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');
+    await fetch(`${window.FIREBASE_DB_URL}/storeData/orders/${key}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderObj),
+    });
+};
+
+
 /// Smart Device-Aware App Download Popup (100% Reliable Built-in QR Generator)
 document.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname.toLowerCase().includes('admin.html')) return;
