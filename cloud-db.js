@@ -314,6 +314,77 @@ window.CloudDB.saveOrder = async function (orderObj) {
     });
 };
 
+window.CloudDB.getDeviceId = function () {
+    return window.CloudDB.getDeviceInfo().id;
+};
+
+window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipientEmail) {
+    if (!recipientEmail) return;
+    const orderId = orderPayload.orderId || orderPayload.id || '';
+    const customerName = orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer';
+    const itemsList =
+        orderPayload.itemsDescription ||
+        (orderPayload.items || [])
+            .map((i) => `${i.name || i.title || 'Product'} (x${i.quantity || 1})`)
+            .join(', ');
+    const totalPaid = `₹${Number(orderPayload.totalPaid || orderPayload.totalAmount || orderPayload.total || 0).toFixed(2)}`;
+    const address = orderPayload.shippingAddress || orderPayload.customer?.address || '';
+    const orderDate = orderPayload.date || new Date().toLocaleDateString('en-IN');
+
+    return await window.CloudDB.sendSecureEmail('ORDER', {
+        to_email: recipientEmail,
+        email: recipientEmail,
+        subject: `Order Confirmed #MJD-${orderId} - Mujaddidi Collection`,
+        order_status: 'Order Confirmed',
+        status_title: 'Order Confirmed',
+        status_message: 'Thank you for shopping with Mujaddidi Collection! Your order has been placed and is being prepared.',
+        order_id: `#MJD-${orderId}`,
+        customer_name: customerName,
+        user_name: customerName,
+        items_list: itemsList,
+        order_items: itemsList,
+        total_amount: totalPaid,
+        order_total: totalPaid,
+        shipping_address: address,
+        delivery_address: address,
+        order_date: orderDate,
+        payment_method: orderPayload.paymentMethod || 'Cash on Delivery',
+    });
+};
+
+window.CloudDB.sendOrderCancellationEmail = async function (orderPayload, recipientEmail, cancelReason = 'Cancelled') {
+    if (!recipientEmail) return;
+    const orderId = orderPayload.orderId || orderPayload.id || '';
+    const customerName = orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer';
+    const itemsList =
+        orderPayload.itemsDescription ||
+        (orderPayload.items || [])
+            .map((i) => `${i.name || i.title || 'Product'} (x${i.quantity || 1})`)
+            .join(', ');
+    const totalPaid = `₹${Number(orderPayload.totalPaid || orderPayload.totalAmount || orderPayload.total || 0).toFixed(2)}`;
+    const address = orderPayload.shippingAddress || orderPayload.customer?.address || '';
+
+    return await window.CloudDB.sendSecureEmail('ORDER', {
+        to_email: recipientEmail,
+        email: recipientEmail,
+        subject: `Order Cancelled #MJD-${orderId} - Mujaddidi Collection`,
+        order_status: 'Order Cancelled',
+        status_title: 'Order Cancelled',
+        status_message: `Your order has been cancelled (${cancelReason}). If you have any questions, please contact Mujaddidi Collection support.`,
+        order_id: `#MJD-${orderId}`,
+        customer_name: customerName,
+        user_name: customerName,
+        items_list: itemsList,
+        order_items: itemsList,
+        total_amount: totalPaid,
+        order_total: totalPaid,
+        shipping_address: address,
+        delivery_address: address,
+        order_date: orderPayload.date || new Date().toLocaleDateString('en-IN'),
+        payment_method: orderPayload.paymentMethod || 'Cash on Delivery',
+    });
+};
+
 
 /// Smart Device-Aware App Download Popup (100% Reliable Built-in QR Generator)
 document.addEventListener('DOMContentLoaded', () => {
