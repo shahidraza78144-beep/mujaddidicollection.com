@@ -344,25 +344,38 @@ window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipi
         orderPayload.itemsDescription ||
         (orderPayload.items || [])
             .map((i) => `${i.name || i.title || 'Product'} (x${i.quantity || 1})`)
-            .join(', ');
+            .join(', ') ||
+        'Mujaddidi Collection Items';
     const totalAmt = `₹${Number(orderPayload.totalPaid || orderPayload.totalAmount || orderPayload.total || 0).toFixed(2)}`;
+    const address = orderPayload.shippingAddress || 'Address on file';
+    const subjectLine = `Order Confirmed #MJD-${cleanId} • Mujaddidi Collection`;
+
+    const summaryHtml = `
+        <div style="font-family:Arial,sans-serif; padding:12px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc;">
+            <p style="margin:0 0 6px 0;"><strong>Order ID:</strong> #MJD-${cleanId}</p>
+            <p style="margin:0 0 6px 0;"><strong>Items:</strong> ${itemsSummary}</p>
+            <p style="margin:0 0 6px 0;"><strong>Total Amount:</strong> ${totalAmt}</p>
+            <p style="margin:0;"><strong>Delivery Address:</strong> ${address}</p>
+        </div>
+    `;
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
         to_email: recipientEmail.trim().toLowerCase(),
         to_name: customerName,
-        email_subject: `Order Confirmed #MJD-${cleanId} • Mujaddidi Collection`,
+        email_subject: subjectLine,
+        subject: subjectLine,
         status_message: 'Assalamu Alaikum! Your order has been confirmed and is being prepared.',
-        receipt_html: '',
+        receipt_html: summaryHtml,
         order_id: cleanId,
         order_date: orderPayload.date || new Date().toLocaleDateString('en-IN'),
         payment_method: orderPayload.paymentMethod || 'Cash on Delivery',
         total_amount: totalAmt,
         items_summary: itemsSummary,
-        shipping_address: orderPayload.shippingAddress || 'Address on file',
+        shipping_address: address,
     });
 };
 
-window.CloudDB.sendOrderCancellationEmail = async function (orderPayload, recipientEmail, cancelReason = 'Cancelled') {
+window.CloudDB.sendOrderCancelledEmail = async function (orderPayload, recipientEmail, cancelledBy = 'customer') {
     if (!recipientEmail) return;
     const cleanId = String(orderPayload.orderId || orderPayload.id || '').replace(/^#?MJD-/i, '');
     const customerName = orderPayload.customer?.name || orderPayload.customer?.accountUser || 'Customer';
@@ -370,23 +383,43 @@ window.CloudDB.sendOrderCancellationEmail = async function (orderPayload, recipi
         orderPayload.itemsDescription ||
         (orderPayload.items || [])
             .map((i) => `${i.name || i.title || 'Product'} (x${i.quantity || 1})`)
-            .join(', ');
+            .join(', ') ||
+        'Mujaddidi Collection Items';
     const totalAmt = `₹${Number(orderPayload.totalPaid || orderPayload.totalAmount || orderPayload.total || 0).toFixed(2)}`;
+    const address = orderPayload.shippingAddress || 'Address on file';
+    const subjectLine = `Order Cancelled #MJD-${cleanId} • Mujaddidi Collection`;
+
+    const reasonText =
+        cancelledBy === 'admin'
+            ? 'Your order has been cancelled by Mujaddidi Collection Admin.'
+            : 'Your order has been cancelled as per your request.';
+
+    const summaryHtml = `
+        <div style="font-family:Arial,sans-serif; padding:12px; border:1px solid #fecaca; border-radius:8px; background:#fef2f2;">
+            <p style="margin:0 0 6px 0;"><strong>Order ID:</strong> #MJD-${cleanId}</p>
+            <p style="margin:0 0 6px 0;"><strong>Items:</strong> ${itemsSummary}</p>
+            <p style="margin:0 0 6px 0;"><strong>Total Amount:</strong> ${totalAmt}</p>
+            <p style="margin:0;"><strong>Status:</strong> ${reasonText}</p>
+        </div>
+    `;
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
         to_email: recipientEmail.trim().toLowerCase(),
         to_name: customerName,
-        email_subject: `Order Cancelled #MJD-${cleanId} • Mujaddidi Collection`,
-        status_message: `Your order #MJD-${cleanId} has been cancelled (${cancelReason}).`,
-        receipt_html: '',
+        email_subject: subjectLine,
+        subject: subjectLine,
+        status_message: reasonText,
+        receipt_html: summaryHtml,
         order_id: cleanId,
         order_date: orderPayload.date || new Date().toLocaleDateString('en-IN'),
         payment_method: orderPayload.paymentMethod || 'Cash on Delivery',
         total_amount: totalAmt,
         items_summary: itemsSummary,
-        shipping_address: orderPayload.shippingAddress || 'Address on file',
+        shipping_address: address,
     });
 };
+
+
 
 
 /// Smart Device-Aware App Download Popup (100% Reliable Built-in QR Generator)
