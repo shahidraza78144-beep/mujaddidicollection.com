@@ -408,33 +408,21 @@
                     ? p.image
                     : `${SITE_BASE}/${cleanImg}`;
 
-                const encodedProd = encodeURIComponent(JSON.stringify({
-                    id: prodId,
-                    name: p.name,
-                    category: p.category || 'Essentials',
-                    price: Number(p.price || 0),
-                    image: imgSrc
-                }));
-
                 const col = document.createElement('div');
                 col.className = 'col-4';
                 col.style.cursor = 'pointer';
+                col.onclick = function () {
+                    window.location.href = `product-detail.html?id=${encodeURIComponent(prodId)}`;
+                };
                 col.innerHTML = `
-                <a href="product-detail.html?id=${encodeURIComponent(prodId)}" style="text-decoration:none; color:inherit; display:block;">
-                    <img src="${imgSrc}" alt="${p.name}" style="height:210px; object-fit:contain; background:#fff; border-radius:8px;">
-                    <h4>${p.name}</h4>
-                </a>
+                <img src="${imgSrc}" alt="${p.name}">
+                <h4>${p.name}</h4>
                 <div class="rating">
                     <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
                 </div>
                 <p>
-                    ${p.mrp ? `<del style="color:#888; margin-right:6px;">₹${Number(p.mrp).toFixed(2)}</del>` : ''}
-                    <strong>₹${Number(p.price || 0).toFixed(2)}</strong>
+                    ${p.mrp && Number(p.mrp) > Number(p.price) ? `<s>₹${Number(p.mrp).toFixed(2)}</s> ` : ''}₹${Number(p.price || 0).toFixed(2)}
                 </p>
-                <button type="button" onclick="addCloudProductToCart('${encodedProd}')"
-                    style="margin-top:8px; width:100%; background:#051532; color:#eba345; border:1.5px solid #eba345; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">
-                    <i class="fa fa-shopping-cart"></i> Add to Cart
-                </button>
             `;
                 targetRow.prepend(col);
             });

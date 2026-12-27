@@ -298,8 +298,8 @@
                 </div>
             `).join('');
 
-            // Add to Cart Handler
-            document.getElementById('addToCartBtn').addEventListener('click', (e) => {
+            // Add to Cart Handler in product-detail.html
+            document.getElementById('addToCartBtn').addEventListener('click', async (e) => {
                 e.preventDefault();
                 let qty = parseInt(document.getElementById('prodQty').value, 10);
                 if (isNaN(qty) || qty < 1) qty = 1;
@@ -319,9 +319,16 @@
                     });
                 }
                 localStorage.setItem('mujaddidi_cart', JSON.stringify(cart));
+
+                const activeUser = localStorage.getItem('activeUserSession');
+                if (activeUser && window.CloudDB && typeof CloudDB.saveCart === 'function') {
+                    await CloudDB.saveCart(activeUser, cart).catch(() => { });
+                }
+
                 alert(`${activeProduct.name} (${qty} units) added to your cart!`);
                 window.location.href = 'cart.html';
             });
+
 
             // Load Verified Buyer Reviews & Photos
             loadProductReviews(activeProduct);
