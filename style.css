@@ -6,7 +6,7 @@
 .preloader-container {
     width: 100%;
     height: 100vh;
-    background-color: #eba345;
+    background-color: #051532;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -42,8 +42,8 @@
     top: 0;
     left: 0;
     border-top: 3px solid transparent;
-    border-right: 3px solid #051532;
-    border-bottom: 3px solid #051532;
+    border-right: 3px solid #eba345;
+    border-bottom: 3px solid #eba345;
     border-left: 3px solid transparent;
     border-radius: 50%;
     animation: rotate360 1s linear infinite;
@@ -55,9 +55,10 @@
 }
 
 .preloader-wrapper p {
-    color: #051532;
+    color: #fff;
     font-family: sans-serif;
     font-weight: bold;
+    font-size: 23px;
 }
 
 @keyframes rotate360 {
@@ -420,6 +421,11 @@ small {
     margin-top: 50px;
 }
 
+.footer-col-1 img a {
+    display: flex;
+    text-decoration: none;
+}
+
 .footer p {
     color: #8a8a8a;
 }
@@ -465,6 +471,9 @@ small {
     text-align: center;
 }
 
+.footer-col-1,
+.footer-col-2,
+.footer-col-3,
 .footer-col-4 a {
     text-decoration: none;
     color: #fff;

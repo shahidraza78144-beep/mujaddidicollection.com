@@ -4,7 +4,7 @@
         if (window.location.pathname.toLowerCase().includes('admin.html')) return;
         if (sessionStorage.getItem('mjd_app_popup_dismissed') === '1') return;
 
-        const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.0.0/Mujaddidi-Collection.apk';
+        const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.2.0/Mujaddidi-Collection-final.apk';
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
         const overlay = document.createElement('div');

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupons &amp; Special Offers — Mujaddidi Collection</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="images/logo gold.png">
+    <style>
+        :root {
+            --primary: #051532;
+            --accent: #eba345;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #137333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 36px 20px;
+            text-align: center;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        header h1 {
+            font-size: 28px;
+            letter-spacing: 0.4px;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .badge {
+            display: inline-block;
+            background-color: rgba(235, 163, 69, 0.16);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        main {
+            max-width: 880px;
+            margin: 30px auto;
+            padding: 0 16px 50px;
+        }
+
+        .policy-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 26px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(5, 21, 50, 0.04);
+        }
+
+        h2 {
+            color: var(--primary);
+            font-size: 19px;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        ul,
+        ol {
+            margin-left: 22px;
+            margin-bottom: 12px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .coupon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .coupon-ticket {
+            background: #fdfaf4;
+            border: 1.5px dashed var(--accent);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .coupon-tag {
+            display: inline-block;
+            align-self: flex-start;
+            background: var(--primary);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 10px;
+        }
+
+        .coupon-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .coupon-desc {
+            font-size: 13.5px;
+            color: var(--muted);
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .code-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            gap: 8px;
+        }
+
+        .code-text {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 1px;
+        }
+
+        .copy-btn {
+            background: var(--primary);
+            color: var(--accent);
+            border: none;
+            padding: 6px 13px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .copy-btn:hover {
+            opacity: 0.9;
+        }
+
+        .copy-btn.copied {
+            background: var(--success);
+            color: #ffffff;
+        }
+
+        .highlight-box {
+            background-color: #f8fafc;
+            border-left: 4px solid var(--primary);
+            padding: 14px 16px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 10px;
+            background-color: var(--primary);
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 700;
+            padding: 11px 22px;
+            border-radius: 8px;
+            border: 1.5px solid var(--accent);
+            font-size: 14px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px 16px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+            background: #ffffff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="preloader-container">
+        <div class="preloader-wrapper">
+            <div class="preloader">
+                <img src="images/logo gold.png" alt="Logo">
+            </div>
+            <p>Loading Our Awesome Website......</p>
+        </div>
+    </div>
+    </div>
+    <section class="sub-header">
+        <nav>
+            <a href="index.html"><img src="images/Logo.png"></a>
+            <div class="nav-links" id="navLinks">
+                <i class="fa fa-times" onclick="hideMenu()"></i>
+                <ul>
+                    <li><a href="index.html">HOME</a></li>
+                    <li><a href="PRODUCTS.html">PRODUCTS</a></li>
+                    <li><a href="About.html">ABOUT</a></li>
+                    <li><a href="contact.html">CONTACT</a></li>
+                    <li><a href="account.html">ACCOUNT</a></li>
+                    <li><a href="cart.html">CART</a></li>
+                </ul>
+            </div>
+            <i class="fa fa-bars" onclick="showMenu()"></i>
+        </nav>
+        <h1>Coupon-Codes & Special Offers</h1>
+
+    </section>
+
+    <header>
+        <div class="badge">Mujaddidi Collection</div>
+        <h1>Coupons, Promo Codes &amp; Offers</h1>
+        <p>Valid on Mujaddidi Collection Website &amp; Android App &bull; Tap any code to copy</p>
+    </header>
+
+    <main>
+        <div class="policy-card">
+            <h2>1. Active Promo Codes</h2>
+            <p>Copy any active coupon code below and paste it into the <strong>Promo Code</strong> box at Checkout on
+                our website or mobile app.</p>
+
+            <div class="coupon-grid" id="couponGrid">
+                <div class="coupon-ticket">
+                    <div>
+                        <span class="coupon-tag">Storewide Offer</span>
+                        <div class="coupon-title">Flat 10% OFF</div>
+                        <div class="coupon-desc">
+                            Get an instant 10% discount on Books, Luxury Attars, Caps, Imamas, Janamaaz &amp;
+                            Essentials.
+                        </div>
+                    </div>
+                    <div class="code-bar">
+                        <span class="code-text">MUJADDIDI10</span>
+                        <button class="copy-btn" onclick="copyCode('MUJADDIDI10', this)">Copy Code</button>
+                    </div>
+                </div>
+
+                <div class="coupon-ticket">
+                    <div>
+                        <span class="coupon-tag">Prepaid Bonus</span>
+                        <div class="coupon-title">FREE Delivery</div>
+                        <div class="coupon-desc">
+                            Pay online via UPI (PhonePe, GPay, Paytm, BHIM) or Debit/Credit Card at Checkout to enjoy ₹0
+                            delivery charges automatically—no code needed!
+                        </div>
+                    </div>
+                    <div class="code-bar">
+                        <span class="code-text">PREPAID FREE</span>
+                        <button class="copy-btn" onclick="window.location.href='index.html'">Shop Now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="policy-card">
+            <h2>2. How to Redeem a Coupon Code</h2>
+            <ol>
+                <li>Add your desired items to your <strong>Cart</strong> (or tap <strong>Buy Now</strong> on any
+                    product) on the Mujaddidi Collection Website or Android App.</li>
+                <li>Proceed to the <strong>Order Review / Checkout</strong> screen.</li>
+                <li>Enter the promo code (such as <code>MUJADDIDI10</code>) in the <strong>Have a promo code?</strong>
+                    field and tap <strong>Apply</strong>.</li>
+                <li>Your discount is deducted immediately from your Order Total before placing your order.</li>
+            </ol>
+            <div class="highlight-box">
+                <strong>Tip:</strong> Your cart and promo savings work across both the website and the Android app.
+                Choosing <strong>Online / UPI Apps</strong> or <strong>Debit / Credit Card</strong> also waives the ₹18
+                Cash on Delivery fee.
+            </div>
+        </div>
+
+        <div class="policy-card">
+            <h2>3. Coupon Terms &amp; Conditions</h2>
+            <ul>
+                <li>Only <strong>one promo code</strong> can be applied per order invoice (<code>#MJD-XXXXXX</code>).
+                </li>
+                <li>Promo codes must be applied prior to placing the order and cannot be added retroactively after
+                    checkout.</li>
+                <li>If an order placed with a promo code is cancelled or returned, the refund reflects the actual net
+                    amount paid after the coupon discount.</li>
+                <li>Mujaddidi Collection reserves the right to update, pause, or introduce seasonal festival offers at
+                    any time.</li>
+            </ul>
+            <a href="index.html" class="back-link">&larr; Back to Mujaddidi Collection Store</a>
+        </div>
+    </main>
+
+    <div class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="footer-col-1">
+                    <h3>Download Our App</h3>
+                    <p>Download App for Android and IOS Mobile Phone.</p>
+                    <div class="app-logo">
+                        <a
+                            href="https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.2.0/Mujaddidi-Collection-final.apk"><img
+                                src="images/play store.png"></a>
+                        <img src="images/App Store (1).png">
+                    </div>
+                </div>
+                <div class="footer-col-2">
+                    <img src="images/logo gold.png">
+                    <p>Our Purpose Is To Sustainably Make The Pleasure And<br>Benefits
+                        Of Islamic Items To The Many.</p>
+                </div>
+                <div class="footer-col-3">
+                    <h3>Useful Links</h3>
+                    <ul>
+                        <a href="coupons.html">
+                            <li>Coupons & Offers</li>
+                        </a>
+                        <a href="privacy.html">
+                            <li>Privacy Policy</li>
+                        </a>
+                        <a href="return-policy.html">
+                            <li>Return Policy</li>
+                        </a>
+                        <li>Join Affiliate</li>
+                    </ul>
+                </div>
+                <div class="footer-col-4">
+                    <h3>Follow Us</h3>
+                    <ul>
+                        <a href="">
+                            <li>Facebook</li>
+                        </a>
+                        <a href="">
+                            <li>Twitter</li>
+                        </a>
+                        <a
+                            href="https://www.instagram.com/asifkhanattari26?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==">
+                            <li>Instagram</li>
+                        </a>
+                        <a href="">
+                            <li>Youtube</li>
+                        </a>
+                    </ul>
+                </div>
+            </div>
+            <hr>
+            <p class="copyright">Copyright 2026 - Mujaddidi Collection</p>
+        </div>
+    </div>
+
+
+    <script>
+        const DB_ROOT = "https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+        function copyCode(code, btn) {
+            navigator.clipboard.writeText(code).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = "Copied ✓";
+                btn.classList.add("copied");
+                setTimeout(() => {
+                    btn.textContent = orig;
+                    btn.classList.remove("copied");
+                }, 2000);
+            });
+        }
+
+        // Automatically load any extra coupons stored in Firebase storeData/coupons
+        fetch(`${DB_ROOT}/storeData/coupons.json`)
+            .then(res => res.json())
+            .then(data => {
+                if (!data) return;
+                const grid = document.getElementById("couponGrid");
+                Object.values(data).forEach(c => {
+                    if (!c || !c.code || c.active === false) return;
+                    const card = document.createElement("div");
+                    card.className = "coupon-ticket";
+                    card.innerHTML = `
+                    <div>
+                        <span class="coupon-tag">${c.badge || "Special Offer"}</span>
+                        <div class="coupon-title">${c.title || c.discountText || "Special Discount"}</div>
+                        <div class="coupon-desc">${c.description || "Apply at checkout for instant savings."}</div>
+                    </div>
+                    <div class="code-bar">
+                        <span class="code-text">${c.code}</span>
+                        <button class="copy-btn" onclick="copyCode('${c.code}', this)">Copy Code</button>
+                    </div>
+                `;
+                    grid.appendChild(card);
+                });
+            })
+            .catch(() => { });
+    </script>
+
+</body>
+
+</html>
