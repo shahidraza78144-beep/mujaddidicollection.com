@@ -326,18 +326,19 @@
             // Load Verified Buyer Reviews & Photos
             loadProductReviews(activeProduct);
 
-            // Render 4 Related Products
+            // Render 4 Related Products (using lowercase product-detail.html for GitHub Pages)
             const related = allProducts.filter(p => String(p.id) !== String(activeProduct.id)).slice(0, 4);
             document.getElementById('relatedProductsRow').innerHTML = related.map(rel => `
-                <div class="col-4" onclick="window.location.href='PRODUCT-DETAIL.html?id=${rel.id}'" style="cursor:pointer;">
-                    <img src="${rel.image}" alt="${escapeSafe(rel.name)}">
-                    <h4>${escapeSafe(rel.name)}</h4>
-                    <div class="rating">
-                        <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
-                    </div>
-                    <p><s>₹${Number(rel.mrp).toFixed(2)}</s> ₹${Number(rel.price).toFixed(2)}</p>
-                </div>
-            `).join('');
+    <div class="col-4" onclick="window.location.href='product-detail.html?id=${encodeURIComponent(rel.id)}'" style="cursor:pointer;">
+        <img src="${rel.image}" alt="${escapeSafe(rel.name)}">
+        <h4>${escapeSafe(rel.name)}</h4>
+        <div class="rating">
+            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
+        </div>
+        <p>${rel.mrp > rel.price ? `<s>₹${Number(rel.mrp).toFixed(2)}</s> ` : ''}₹${Number(rel.price).toFixed(2)}</p>
+    </div>
+`).join('');
+
         });
 
         async function loadProductReviews(product) {

@@ -357,6 +357,93 @@
         }
     });
 </script>
+
+<script>
+    (async function renderCloudStoreProducts() {
+        const DB_URL = 'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/';
+        const SITE_BASE = 'https://shahidraza78144-beep.github.io/mujaddidicollection.com/';
+
+        window.addCloudProductToCart = async function (prodJsonStr) {
+            try {
+                const p = JSON.parse(decodeURIComponent(prodJsonStr));
+                const cart = JSON.parse(localStorage.getItem('mujaddidi_cart') || '[]');
+                const idx = cart.findIndex(item => String(item.id) === String(p.id) || item.name === p.name);
+                if (idx > -1) {
+                    cart[idx].quantity = (cart[idx].quantity || 1) + 1;
+                } else {
+                    cart.push({
+                        id: p.id,
+                        name: p.name,
+                        category: p.category || 'Mujaddidi',
+                        price: Number(p.price || 0),
+                        quantity: 1,
+                        image: p.image || 'MJDimages/logo-gold.png'
+                    });
+                }
+                localStorage.setItem('mujaddidi_cart', JSON.stringify(cart));
+                const activeUser = localStorage.getItem('activeUserSession');
+                if (activeUser && window.CloudDB && typeof CloudDB.saveCart === 'function') {
+                    await CloudDB.saveCart(activeUser, cart);
+                }
+                alert(`✓ "${p.name}" added to your cart!`);
+            } catch (err) {
+                alert('Could not add item to cart: ' + err.message);
+            }
+        };
+
+        try {
+            const res = await fetch(`${DB_URL}/storeData/products.json`);
+            const data = await res.json();
+            if (!data) return;
+
+            const rows = document.querySelectorAll('.small-container .row');
+            const targetRow = rows.length > 0 ? rows[rows.length - 1] : null;
+            if (!targetRow) return;
+
+            Object.entries(data).forEach(([fbKey, p]) => {
+                if (!p || !p.name) return;
+                const prodId = p.id || fbKey;
+                const cleanImg = String(p.image || 'MJDimages/logo-gold.png').replace(/^\/+/, '');
+                const imgSrc = (p.image && (p.image.startsWith('http') || p.image.startsWith('data:image')))
+                    ? p.image
+                    : `${SITE_BASE}/${cleanImg}`;
+
+                const encodedProd = encodeURIComponent(JSON.stringify({
+                    id: prodId,
+                    name: p.name,
+                    category: p.category || 'Essentials',
+                    price: Number(p.price || 0),
+                    image: imgSrc
+                }));
+
+                const col = document.createElement('div');
+                col.className = 'col-4';
+                col.style.cursor = 'pointer';
+                col.innerHTML = `
+                <a href="product-detail.html?id=${encodeURIComponent(prodId)}" style="text-decoration:none; color:inherit; display:block;">
+                    <img src="${imgSrc}" alt="${p.name}" style="height:210px; object-fit:contain; background:#fff; border-radius:8px;">
+                    <h4>${p.name}</h4>
+                </a>
+                <div class="rating">
+                    <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
+                </div>
+                <p>
+                    ${p.mrp ? `<del style="color:#888; margin-right:6px;">₹${Number(p.mrp).toFixed(2)}</del>` : ''}
+                    <strong>₹${Number(p.price || 0).toFixed(2)}</strong>
+                </p>
+                <button type="button" onclick="addCloudProductToCart('${encodedProd}')"
+                    style="margin-top:8px; width:100%; background:#051532; color:#eba345; border:1.5px solid #eba345; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">
+                    <i class="fa fa-shopping-cart"></i> Add to Cart
+                </button>
+            `;
+                targetRow.prepend(col);
+            });
+        } catch (e) {
+            console.warn('Cloud products load skipped:', e);
+        }
+    })();
+</script>
+
 </div>
 </body>
 
