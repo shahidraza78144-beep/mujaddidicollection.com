@@ -7,7 +7,7 @@
     <title id="pageTitle">Product Detail | Mujaddidi Collection</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://bootstrapcdn.com">
-    <link rel="icon" type="image/png" href="images/logo-gold.png">
+    <link rel="icon" type="image/png" href="MJDimages/logo-gold.png">
     <script src="cloud-db.js"></script>
     <script src="app-popup.js"></script>
     <style>
@@ -100,7 +100,7 @@
 
     <div class="sub-header">
         <nav>
-            <a href="index.html"><img src="images/Logo.png" alt="Mujaddidi Collection"></a>
+            <a href="index.html"><img src="MJDimages/Logo.png" alt="Mujaddidi Collection"></a>
             <div class="nav-links" id="navLinks">
                 <i class="fa fa-times" onclick="hideMenu()"></i>
                 <ul>
@@ -121,7 +121,7 @@
     <div class="small-container single-product">
         <div class="row">
             <div class="col-2">
-                <img src="images/Logo.png" width="100%" id="ProductImg" alt="Product Image">
+                <img src="MJDimages/Logo.png" width="100%" id="ProductImg" alt="Product Image">
                 <div class="small-img-row" id="thumbnailRow"></div>
             </div>
             <div class="col-2">
@@ -174,16 +174,16 @@
                     <div class="app-logo">
                         <a href="https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.2.0/Mujaddidi-Collection-final.apk"
                             download>
-                            <img src="images/play store.png" alt="Download Android App">
+                            <img src="MJDimages/play store.png" alt="Download Android App">
                         </a>
                         <a href="#ios-coming-soon" onclick="return false;" title="iOS App Coming Soon">
-                            <img src="images/App Store (1).png" alt="iOS App Store">
+                            <img src="MJDimages/App Store (1).png" alt="iOS App Store">
                         </a>
                     </div>
                 </div>
 
                 <div class="footer-col-2">
-                    <img src="images/logo-gold.png" alt="Mujaddidi Collection" class="footer-brand-logo">
+                    <img src="MJDimages/logo-gold.png" alt="Mujaddidi Collection" class="footer-brand-logo">
                     <p>Our Purpose Is To Sustainably Make The Pleasure And Benefits Of Authentic Islamic Items
                         Accessible To All.</p>
                 </div>
@@ -228,17 +228,17 @@
 
         // Master Catalog (100% Synced with Mobile App STORE_PRODUCTS)
         const CATALOG_PRODUCTS = [
-            { id: '1', name: 'Madani Qaidah (Hindi)', category: 'Books', mrp: 145.0, price: 70.0, rating: 4.0, image: 'images/MQ Hindi.jpg', thumbs: ['images/MQ Hindi.jpg', 'images/MQ urdu.jpg'], description: 'Authentic Madani Qaidah in Hindi script for foundational Quranic Tajweed learning.' },
-            { id: '2', name: 'Madani Qaidah (Urdu)', category: 'Books', mrp: 140.0, price: 60.0, rating: 3.5, image: 'images/MQ urdu.jpg', thumbs: ['images/MQ urdu.jpg', 'images/MQ Hindi.jpg'], description: 'Authentic Madani Qaidah in Urdu script with clear Tajweed rules and exercises.' },
-            { id: '3', name: "Ta'ameere Adab Part-1", category: 'Books', mrp: 100.0, price: 50.0, rating: 4.0, image: 'images/Tameere Adab 1.jpg', thumbs: ['images/Tameere Adab 1.jpg'], description: 'Classic Islamic literature and moral lessons for beginners and students.' },
-            { id: '4', name: 'Islam ki Bunyadi Batein Part-1 (Urdu)', category: 'Books', mrp: 199.0, price: 145.0, rating: 3.5, image: 'images/IKBB 1 urdu.jpg', thumbs: ['images/IKBB 1 urdu.jpg', 'images/IKBB 2 Urdu.jpg'], description: 'Foundational Islamic teachings and essential beliefs in Urdu (Part 1).' },
-            { id: '5', name: 'Islam Ki Bunyadi Batein Part-2 (Urdu)', category: 'Books', mrp: 185.0, price: 150.0, rating: 4.5, image: 'images/IKBB 2 Urdu.jpg', thumbs: ['images/IKBB 2 Urdu.jpg', 'images/IKBB 1 urdu.jpg'], description: 'Essential Islamic teachings and daily guidance in Urdu (Part 2).' },
-            { id: '6', name: "Qur'aan Paak", category: 'Books', mrp: 600.0, price: 476.0, rating: 5.0, image: "images/Qur'an Paak.png", thumbs: ["images/Qur'an Paak.png"], description: 'High-clarity printed Holy Quran with durable binding and clear script.' },
-            { id: '7', name: 'AQ Perfume combo of 5 unit', category: 'Perfumes', mrp: 2667.0, price: 2476.0, rating: 4.5, image: 'images/perfume1.png', thumbs: ['images/perfume1.png', 'images/perfume.png', 'images/perfume2.png', 'images/Shanaya.png'], description: 'Premium long-lasting alcohol-free attar & perfume combo pack of 5 signature fragrances.' },
-            { id: '8', name: 'AQ Perfume combo of 6 unit', category: 'Perfumes', mrp: 2999.0, price: 2769.0, rating: 5.0, image: 'images/perfume2.png', thumbs: ['images/perfume2.png', 'images/perfume1.png', 'images/Shanaya.png'], description: 'Deluxe gift & personal collection combo of 6 luxury long-lasting perfumes.' },
-            { id: '9', name: 'Aadil Qadri Shanaya Attar Perfume', category: 'Perfumes', mrp: 1599.0, price: 999.0, rating: 4.0, image: 'images/Shanaya.png', thumbs: ['images/Shanaya.png', 'images/perfume1.png'], description: 'Signature Shanaya luxury roll-on attar perfume with rich, long-lasting notes.' },
-            { id: '10', name: 'Janamaaz With Design Pattern', category: 'Essentials', mrp: 799.0, price: 669.0, rating: 5.0, image: 'images/Islamic essential.png', thumbs: ['images/Islamic essential.png'], description: 'Soft woven prayer mat (Janamaaz) featuring traditional architectural design patterns.' },
-            { id: '11', name: 'Madani Chadar with Black Design', category: 'Essentials', mrp: 478.0, price: 279.0, rating: 4.5, image: 'images/Black Chadar M.jpg', thumbs: ['images/Black Chadar M.jpg'], description: 'Comfortable traditional Madani Chadar finished with elegant black border detailing.' }
+            { id: '1', name: 'Madani Qaidah (Hindi)', category: 'Books', mrp: 145.0, price: 70.0, rating: 4.0, image: 'MJDimages/MQ Hindi.jpg', thumbs: ['MJDimages/MQ Hindi.jpg', 'MJDimages/MQ urdu.jpg'], description: 'Authentic Madani Qaidah in Hindi script for foundational Quranic Tajweed learning.' },
+            { id: '2', name: 'Madani Qaidah (Urdu)', category: 'Books', mrp: 140.0, price: 60.0, rating: 3.5, image: 'MJDimages/MQ urdu.jpg', thumbs: ['MJDimages/MQ urdu.jpg', 'MJDimages/MQ Hindi.jpg'], description: 'Authentic Madani Qaidah in Urdu script with clear Tajweed rules and exercises.' },
+            { id: '3', name: "Ta'ameere Adab Part-1", category: 'Books', mrp: 100.0, price: 50.0, rating: 4.0, image: 'MJDimages/Tameere Adab 1.jpg', thumbs: ['MJDimages/Tameere Adab 1.jpg'], description: 'Classic Islamic literature and moral lessons for beginners and students.' },
+            { id: '4', name: 'Islam ki Bunyadi Batein Part-1 (Urdu)', category: 'Books', mrp: 199.0, price: 145.0, rating: 3.5, image: 'MJDimages/IKBB 1 urdu.jpg', thumbs: ['MJDimages/IKBB 1 urdu.jpg', 'MJDimages/IKBB 2 Urdu.jpg'], description: 'Foundational Islamic teachings and essential beliefs in Urdu (Part 1).' },
+            { id: '5', name: 'Islam Ki Bunyadi Batein Part-2 (Urdu)', category: 'Books', mrp: 185.0, price: 150.0, rating: 4.5, image: 'MJDimages/IKBB 2 Urdu.jpg', thumbs: ['MJDimages/IKBB 2 Urdu.jpg', 'MJDimages/IKBB 1 urdu.jpg'], description: 'Essential Islamic teachings and daily guidance in Urdu (Part 2).' },
+            { id: '6', name: "Qur'aan Paak", category: 'Books', mrp: 600.0, price: 476.0, rating: 5.0, image: "MJDimages/Qur'an Paak.png", thumbs: ["MJDimages/Qur'an Paak.png"], description: 'High-clarity printed Holy Quran with durable binding and clear script.' },
+            { id: '7', name: 'AQ Perfume combo of 5 unit', category: 'Perfumes', mrp: 2667.0, price: 2476.0, rating: 4.5, image: 'MJDimages/perfume1.png', thumbs: ['MJDimages/perfume1.png', 'MJDimages/perfume.png', 'MJDimages/perfume2.png', 'MJDimages/Shanaya.png'], description: 'Premium long-lasting alcohol-free attar & perfume combo pack of 5 signature fragrances.' },
+            { id: '8', name: 'AQ Perfume combo of 6 unit', category: 'Perfumes', mrp: 2999.0, price: 2769.0, rating: 5.0, image: 'MJDimages/perfume2.png', thumbs: ['MJDimages/perfume2.png', 'MJDimages/perfume1.png', 'MJDimages/Shanaya.png'], description: 'Deluxe gift & personal collection combo of 6 luxury long-lasting perfumes.' },
+            { id: '9', name: 'Aadil Qadri Shanaya Attar Perfume', category: 'Perfumes', mrp: 1599.0, price: 999.0, rating: 4.0, image: 'MJDimages/Shanaya.png', thumbs: ['MJDimages/Shanaya.png', 'MJDimages/perfume1.png'], description: 'Signature Shanaya luxury roll-on attar perfume with rich, long-lasting notes.' },
+            { id: '10', name: 'Janamaaz With Design Pattern', category: 'Essentials', mrp: 799.0, price: 669.0, rating: 5.0, image: 'MJDimages/Islamic essential.png', thumbs: ['MJDimages/Islamic essential.png'], description: 'Soft woven prayer mat (Janamaaz) featuring traditional architectural design patterns.' },
+            { id: '11', name: 'Madani Chadar with Black Design', category: 'Essentials', mrp: 478.0, price: 279.0, rating: 4.5, image: 'MJDimages/Black Chadar M.jpg', thumbs: ['MJDimages/Black Chadar M.jpg'], description: 'Comfortable traditional Madani Chadar finished with elegant black border detailing.' }
         ];
 
         function escapeSafe(str) {
@@ -264,8 +264,8 @@
                                 mrp: Number(cp.mrp || cp.price || 0),
                                 price: Number(cp.price || 0),
                                 rating: Number(cp.rating || 4.8),
-                                image: cp.image || 'images/Logo.png',
-                                thumbs: [cp.image || 'images/Logo.png'],
+                                image: cp.image || 'MJDimages/Logo.png',
+                                thumbs: [cp.image || 'MJDimages/Logo.png'],
                                 description: cp.description || 'Authentic product from Mujaddidi Collection.'
                             });
                         }

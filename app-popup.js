@@ -35,7 +35,7 @@
         overlay.innerHTML = `
             <div style="background:#ffffff; width:100%; max-width:380px; border-radius:14px; padding:22px; text-align:center; box-shadow:0 12px 35px rgba(0,0,0,0.3); border-top:5px solid #eba345; position:relative;">
                 <button id="closeMjdAppPopup" aria-label="Close" style="position:absolute; top:10px; right:12px; background:none; border:none; font-size:22px; color:#666; cursor:pointer;">&times;</button>
-                <img src="images/logo-gold.png" alt="Mujaddidi Collection" style="width:62px; height:62px; border-radius:12px; object-fit:contain; margin-bottom:8px;">
+                <img src="MJDimages/logo-gold.png" alt="Mujaddidi Collection" style="width:62px; height:62px; border-radius:12px; object-fit:contain; margin-bottom:8px;">
                 <h3 style="margin:0; color:#051532; font-size:19px;">Mujaddidi Collection App</h3>
                 <span style="display:inline-block; background:#e6f4ea; color:#137333; font-size:11px; font-weight:bold; padding:2px 10px; border-radius:12px; margin-top:4px;">⚡ Faster &amp; Smoother Experience</span>
                 ${isMobile ? mobileContent : desktopContent}
