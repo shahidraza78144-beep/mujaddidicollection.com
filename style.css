@@ -268,7 +268,7 @@ p {
 }
 
 @media(max-width: 1000px) {
-    .row {
+    .course-row {
         flex-direction: column;
     }
 
