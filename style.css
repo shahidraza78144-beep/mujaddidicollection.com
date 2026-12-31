@@ -92,12 +92,13 @@
 
 nav {
     display: flex;
-    padding: 2% 6%;
+    padding: 2% 4%;
     justify-content: space-between;
     align-items: center;
 }
 
 nav img {
+    margin: 1px;
     width: 200px;
 }
 
@@ -551,6 +552,7 @@ small {
     .footer-col-2 .footer-brand-logo {
         margin-left: 0;
     }
+
 }
 
 @media (max-width: 560px) {
@@ -577,14 +579,33 @@ small {
     .app-logo {
         justify-content: center;
     }
+
 }
 
 
 /*----------- all products page -------*/
 
 .row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     justify-content: space-between;
     margin: 100px auto 50px;
+}
+
+/* Tablets and smaller laptops */
+@media (max-width: 1024px) {
+    .row {
+        grid-template-columns: repeat(2, 1fr);
+        /* 2 columns */
+    }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+    .row {
+        grid-template-columns: 1fr;
+        /* 1 column */
+    }
 }
 
 select {
@@ -622,7 +643,7 @@ select:focus {
 .sub-header {
     height: 50vh;
     width: 100%;
-    background-image: linear-gradient(#04091eb3, rgba(4, 9, 30, 0.7)), url(images/half-banner.png);
+    background-image: linear-gradient(#04091eb3, rgba(4, 9, 30, 0.7)), url(MJDimages/half-banner.png);
     background-position: center;
     background-size: cover;
     text-align: center;
