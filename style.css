@@ -219,7 +219,6 @@ nav .fa {
 /*----- course -----*/
 
 .course {
-    display: flex;
     width: 80%;
     margin: auto;
     text-align: center;
@@ -244,7 +243,7 @@ p {
     padding: 10px;
 }
 
-.course-row {
+.row {
     margin-top: 5%;
     display: flex;
     justify-content: space-between;
@@ -269,8 +268,7 @@ p {
 }
 
 @media(max-width: 1000px) {
-    .course-row {
-        display: flex;
+    .row {
         flex-direction: column;
     }
 
