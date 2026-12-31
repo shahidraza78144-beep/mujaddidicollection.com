@@ -258,6 +258,7 @@ window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipi
         .join(', ');
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
+        from_name: 'Mujaddidi Collection',
         to_email: recipientEmail,
         email: recipientEmail,
         user_name: orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer',
@@ -277,6 +278,7 @@ window.CloudDB.sendOrderCancellationEmail = async function (orderPayload, recipi
         .join(', ');
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
+        from_name: 'Mujaddidi Collection',
         to_email: recipientEmail,
         email: recipientEmail,
         user_name: orderPayload.customer?.name || orderPayload.customer?.fullName || 'Customer',
@@ -360,6 +362,7 @@ window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipi
     `;
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
+        from_name: 'Mujaddidi Collection',
         to_email: recipientEmail.trim().toLowerCase(),
         to_name: customerName,
         email_subject: subjectLine,
@@ -404,6 +407,7 @@ window.CloudDB.sendOrderCancelledEmail = async function (orderPayload, recipient
     `;
 
     return await window.CloudDB.sendSecureEmail('ORDER', {
+        from_name: 'Mujaddidi Collection',
         to_email: recipientEmail.trim().toLowerCase(),
         to_name: customerName,
         email_subject: subjectLine,
