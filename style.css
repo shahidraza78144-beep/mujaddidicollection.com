@@ -256,6 +256,7 @@ p {
     margin-bottom: 5%;
     padding: 20px 12px;
     box-sizing: border-box;
+    gap: 50px;
 }
 
 .course-col p {
