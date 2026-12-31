@@ -249,6 +249,41 @@ window.CloudDB = {
             body: JSON.stringify(offersObj),
         });
     },
+
+    async resolveCustomerFullName(orderObj, recipientEmail = '') {
+        try {
+            const acctUser = (orderObj?.customer?.accountUser || '').trim().toLowerCase();
+            const emailLower = (recipientEmail || orderObj?.customer?.email || '').trim().toLowerCase();
+
+            const res = await fetch(
+                'https://mujaddidi-collection-default-rtdb.asia-southeast1.firebasedatabase.app/'
+            );
+            const usersData = (await res.json()) || {};
+
+            const matchedUser = Object.values(usersData).find(
+                (u) =>
+                    (acctUser && (u.username || '').trim().toLowerCase() === acctUser) ||
+                    (acctUser && (u.email || '').trim().toLowerCase() === acctUser) ||
+                    (emailLower && (u.email || '').trim().toLowerCase() === emailLower)
+            );
+
+            // 1. Prefer saved Full Name from user profile
+            if (matchedUser?.name && matchedUser.name.trim()) {
+                return matchedUser.name.trim();
+            }
+            // 2. Fallback to order recipient name if it differs from login username
+            if (
+                orderObj?.customer?.name &&
+                orderObj.customer.name.trim().toLowerCase() !== acctUser
+            ) {
+                return orderObj.customer.name.trim();
+            }
+            // 3. Final fallbacks
+            return orderObj?.customer?.name || orderObj?.customer?.accountUser || 'Valued Customer';
+        } catch {
+            return orderObj?.customer?.name || orderObj?.customer?.accountUser || 'Valued Customer';
+        }
+    },
 };
 
 window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipientEmail) {
@@ -337,6 +372,8 @@ window.CloudDB.logActivity = async function (actor, action, details) {
         });
     } catch { }
 };
+
+
 
 window.CloudDB.sendOrderConfirmationEmail = async function (orderPayload, recipientEmail) {
     if (!recipientEmail) return;
@@ -431,7 +468,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname.toLowerCase().includes('admin.html')) return;
     if (sessionStorage.getItem('mjd_app_popup_dismissed') === '1') return;
 
-    const apkUrl = 'https://github.com';
+    const apkUrl = 'https://github.com/shahidraza78144-beep/mujaddidicollection.com/releases/download/v1.2.0/Mujaddidi-Collection-final.apk';
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
     const overlay = document.createElement('div');
@@ -512,4 +549,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     }, 1500);
+
+
+
+
 });
